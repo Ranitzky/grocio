@@ -5,22 +5,26 @@ export const STORAGE_KEY = "grocio:list:v1";
 
 export const quantityUnits: QuantityUnit[] = ["Stk", "kg", "g", "l", "ml", "Packung"];
 
+export function createSeedItems(): ShoppingItem[] {
+  return initialItems.map((item) => ({ ...item }));
+}
+
 export function loadStoredItems(): ShoppingItem[] {
   if (typeof window === "undefined") {
-    return initialItems;
+    return createSeedItems();
   }
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
 
     if (!raw) {
-      return initialItems;
+      return createSeedItems();
     }
 
     const parsed = JSON.parse(raw) as ShoppingItem[];
-    return Array.isArray(parsed) ? parsed : initialItems;
+    return Array.isArray(parsed) ? parsed : createSeedItems();
   } catch {
-    return initialItems;
+    return createSeedItems();
   }
 }
 
