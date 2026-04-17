@@ -4,9 +4,11 @@ import {
   createQuantityDraft,
   findCategory,
   itemsByCategory,
+  loadStoredTheme,
   loadStoredItems,
   quantityUnits,
   saveItems,
+  saveTheme,
   searchProducts,
   toggleItem,
   upsertItem
@@ -78,7 +80,7 @@ function CategoryChevronIcon() {
 }
 
 function App() {
-  const [theme, setTheme] = useState<ThemeMode>("light");
+  const [theme, setTheme] = useState<ThemeMode>(loadStoredTheme);
   const [query, setQuery] = useState("");
   const [items, setItems] = useState(loadStoredItems);
   const [draft, setDraft] = useState<QuantityDraft | null>(null);
@@ -89,12 +91,8 @@ function App() {
   const groupedItems = useMemo(() => itemsByCategory(items), [items]);
 
   useEffect(() => {
-    const preferredDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    setTheme(preferredDark ? "dark" : "light");
-  }, []);
-
-  useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    saveTheme(theme);
   }, [theme]);
 
   useEffect(() => {

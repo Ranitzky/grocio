@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
+import { THEME_STORAGE_KEY } from "./lib/grocio";
 
 describe("Grocio", () => {
   beforeEach(() => {
@@ -139,5 +140,23 @@ describe("Grocio", () => {
         configurable: true
       });
     }
+  });
+
+  it("persists the manually selected theme across a remount", async () => {
+    const user = userEvent.setup();
+    const firstRender = render(<App />);
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    await user.click(screen.getByRole("button", { name: "Theme wechseln" }));
+
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+
+    firstRender.unmount();
+    render(<App />);
+
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(screen.getByRole("button", { name: "Theme wechseln" })).toHaveTextContent("☾");
   });
 });

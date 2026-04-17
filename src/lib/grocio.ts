@@ -1,7 +1,8 @@
 import { categories, initialItems, products } from "../data/catalog";
-import type { Product, QuantityDraft, QuantityUnit, ShoppingItem } from "../types";
+import type { Product, QuantityDraft, QuantityUnit, ShoppingItem, ThemeMode } from "../types";
 
 export const STORAGE_KEY = "grocio:list:v1";
+export const THEME_STORAGE_KEY = "grocio:theme:v1";
 
 export const quantityUnits: QuantityUnit[] = ["Stk", "kg", "g", "l", "ml", "Packung"];
 
@@ -37,6 +38,36 @@ export function saveItems(items: ShoppingItem[]): void {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   } catch {
     // Keep the list usable when persistence is unavailable.
+  }
+}
+
+export function loadStoredTheme(): ThemeMode {
+  if (typeof window === "undefined") {
+    return "light";
+  }
+
+  try {
+    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+
+    if (storedTheme === "light" || storedTheme === "dark") {
+      return storedTheme;
+    }
+  } catch {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+export function saveTheme(theme: ThemeMode): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Keep theme switching usable when persistence is unavailable.
   }
 }
 
