@@ -184,6 +184,9 @@ button {
 .quantity-dialog h2 {
   font-size: clamp(2rem, 5vw, 2.6rem);
   line-height: 0.95;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .quick-pick,
@@ -213,6 +216,12 @@ button {
   color: var(--text);
 }
 
+.theme-switch svg,
+.dialog-close svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
 .search-card {
   display: flex;
   align-items: center;
@@ -238,8 +247,17 @@ button {
 }
 
 .search-icon {
-  font-size: 1.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--text-soft);
+}
+
+.search-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .quick-picks {
@@ -251,6 +269,12 @@ button {
 
 .quick-pick {
   gap: 8px;
+}
+
+.quick-pick-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: 0 0 auto;
 }
 
 .suggestions-panel {
@@ -282,8 +306,21 @@ button {
   text-align: left;
 }
 
-.suggestion-emoji {
-  font-size: 1.6rem;
+.suggestion-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.suggestion-icon svg,
+.category-icon svg,
+.item-check svg,
+.dialog-title-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .suggestion-main strong,
@@ -412,8 +449,13 @@ button {
   gap: 10px;
 }
 
-.category-emoji {
-  font-size: 2rem;
+.category-icon {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
 }
 
 .category-chevron {
@@ -493,10 +535,12 @@ button {
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: rgba(76, 155, 99, 0.14);
   color: var(--category-accent);
-  font-size: 1.3rem;
-  font-weight: 800;
+}
+
+.item-icon {
+  width: 1.45rem;
+  height: 1.45rem;
 }
 
 .item-copy {
@@ -533,6 +577,15 @@ button {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+}
+
+.dialog-title-icon {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
 }
 
 .dialog-body {

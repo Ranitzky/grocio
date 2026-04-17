@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { categories } from "./data/catalog";
+import GrocioLogo from "./GrocioLogo";
 import {
   createQuantityDraft,
   findCategory,
@@ -13,71 +14,8 @@ import {
   toggleItem,
   upsertItem
 } from "./lib/grocio";
+import { AppIcon, categoryQuickPickIcon, CategoryChevronIcon } from "./lucide-icons";
 import type { QuantityDraft, ThemeMode } from "./types";
-
-function GrocioLogo() {
-  return (
-    <svg
-      className="grocio-logo"
-      viewBox="0 0 256 256"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="grocioGradient" x1="40" y1="32" x2="216" y2="224" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#9fcb8a" />
-          <stop offset="1" stopColor="#7FBF6A" />
-        </linearGradient>
-        <filter
-          id="grocioShadow"
-          x="24"
-          y="28"
-          width="208"
-          height="200"
-          filterUnits="userSpaceOnUse"
-          colorInterpolationFilters="sRGB"
-        >
-          <feDropShadow dx="0" dy="8" stdDeviation="10" floodOpacity="0.16" />
-        </filter>
-      </defs>
-      <rect x="16" y="16" width="224" height="224" rx="56" fill="#F6FBF4" />
-      <g filter="url(#grocioShadow)">
-        <path
-          d="M64 92C64 83.1634 71.1634 76 80 76H176C184.837 76 192 83.1634 192 92V176C192 189.255 181.255 200 168 200H88C74.7452 200 64 189.255 64 176V92Z"
-          fill="url(#grocioGradient)"
-        />
-        <path
-          d="M92 92V80C92 60.1177 108.118 44 128 44C147.882 44 164 60.1177 164 80V92"
-          stroke="#5A9E4C"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-      </g>
-      <path
-        d="M96 142L120 166L160 126"
-        stroke="white"
-        strokeWidth="16"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function CategoryChevronIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path
-        d="M5 8L10 13L15 8"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function App() {
   const [theme, setTheme] = useState<ThemeMode>(loadStoredTheme);
@@ -154,15 +92,20 @@ function App() {
               className="theme-switch"
               onClick={() => setTheme((current) => (current === "light" ? "dark" : "light"))}
               aria-label="Theme wechseln"
+              aria-pressed={theme === "dark"}
             >
-              {theme === "light" ? "☾" : "☀"}
+              <AppIcon name={theme === "light" ? "moon" : "sun"} strokeWidth={2.1} />
             </button>
           </div>
 
           <div className="quick-picks" aria-label="Kategorien">
             {quickPicks.map((category) => (
               <span key={category.id} className="quick-pick">
-                <span aria-hidden="true">{category.emoji}</span>
+                <AppIcon
+                  name={categoryQuickPickIcon[category.id] ?? category.icon}
+                  className="quick-pick-icon"
+                  strokeWidth={2.1}
+                />
                 {category.label}
               </span>
             ))}
@@ -172,7 +115,7 @@ function App() {
         <section className="search-dock" aria-label="Artikel suchen und hinzufuegen">
           <label className="search-card" htmlFor="grocio-search">
             <span className="search-icon" aria-hidden="true">
-              ⌕
+              <AppIcon name="search" strokeWidth={2.1} />
             </span>
             <input
               id="grocio-search"
@@ -201,8 +144,8 @@ function App() {
                       onClick={() => setDraft(createQuantityDraft(product))}
                     >
                       <span className="suggestion-main">
-                        <span className="suggestion-emoji" aria-hidden="true">
-                          {product.emoji}
+                        <span className="suggestion-icon" aria-hidden="true">
+                          <AppIcon name={product.icon} strokeWidth={2.1} />
                         </span>
                         <span>
                           <strong>{product.name}</strong>
@@ -259,8 +202,8 @@ function App() {
                     <span className="category-status">{statusLabel}</span>
                   </span>
                   <span className="category-trailing">
-                    <span className="category-emoji" aria-hidden="true">
-                      {category.emoji}
+                    <span className="category-icon" aria-hidden="true">
+                      <AppIcon name={categoryQuickPickIcon[category.id] ?? category.icon} strokeWidth={2.1} />
                     </span>
                     <span className={`category-chevron ${isCollapsed ? "collapsed" : ""}`} aria-hidden="true">
                       <CategoryChevronIcon />
@@ -281,7 +224,11 @@ function App() {
                       >
                         <span className="item-main">
                           <span className="item-check" aria-hidden="true">
-                            {item.checked ? "✓" : item.emoji}
+                            {item.checked ? (
+                              <AppIcon name="check" strokeWidth={2.5} />
+                            ) : (
+                              <AppIcon name={item.icon} className="item-icon" strokeWidth={2.1} />
+                            )}
                           </span>
                           <span className="item-copy">
                             <strong>{item.name}</strong>
@@ -316,11 +263,14 @@ function App() {
               <div>
                 <p className="dialog-eyebrow">Artikel hinzufuegen</p>
                 <h2 id="quantity-title">
-                  {draft.product.emoji} {draft.product.name}
+                  <span className="dialog-title-icon" aria-hidden="true">
+                    <AppIcon name={draft.product.icon} strokeWidth={2.1} />
+                  </span>
+                  {draft.product.name}
                 </h2>
               </div>
               <button type="button" className="dialog-close" onClick={() => setDraft(null)}>
-                ✕
+                <AppIcon name="close" strokeWidth={2.2} />
               </button>
             </div>
 
