@@ -71,6 +71,46 @@ describe("Grocio", () => {
     expect(screen.getByRole("button", { name: /Milch 2 l/i })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("lets categories be collapsed and expanded manually", async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    const dairyCard = screen.getByRole("article", { name: "Kategorie Milchprodukte" });
+
+    expect(within(dairyCard).getByText("Milch")).toBeInTheDocument();
+
+    await user.click(within(dairyCard).getByRole("button", { name: /Kategorie Milchprodukte zuklappen/i }));
+
+    expect(within(dairyCard).queryByText("Milch")).not.toBeInTheDocument();
+
+    await user.click(within(dairyCard).getByRole("button", { name: /Kategorie Milchprodukte aufklappen/i }));
+
+    expect(within(dairyCard).getByText("Milch")).toBeInTheDocument();
+  });
+
+  it("auto-collapses completed categories and shows the completed label", async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    const householdCard = screen.getByRole("article", { name: "Kategorie Haushalt" });
+
+    expect(within(householdCard).getByText("alles erledigt")).toBeInTheDocument();
+    expect(within(householdCard).queryByText("Toilettenpapier")).not.toBeInTheDocument();
+
+    await user.click(within(householdCard).getByRole("button", { name: /Kategorie Haushalt aufklappen/i }));
+
+    expect(within(householdCard).getByText("Toilettenpapier")).toBeInTheDocument();
+
+    const fruitCard = screen.getByRole("article", { name: "Kategorie Obst" });
+
+    await user.click(screen.getByRole("button", { name: /Banane 6 Stk/i }));
+
+    expect(within(fruitCard).getByText("alles erledigt")).toBeInTheDocument();
+    expect(within(fruitCard).queryByText("Banane")).not.toBeInTheDocument();
+  });
+
   it("still renders when localStorage access fails", () => {
     const originalLocalStorage = window.localStorage;
 

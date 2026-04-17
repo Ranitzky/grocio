@@ -113,12 +113,40 @@ button {
 
 .hero-topline {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
 
-.brand,
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+}
+
+.grocio-logo {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 14px;
+}
+
+.brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  color: var(--brand);
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.dialog-eyebrow,
+.quantity-dialog h2 {
+  margin: 0;
+}
+
 .dialog-eyebrow {
   margin: 0 0 6px;
   color: var(--brand);
@@ -128,9 +156,7 @@ button {
   text-transform: uppercase;
 }
 
-.hero-card h1,
 .quantity-dialog h2 {
-  margin: 0;
   font-size: clamp(2rem, 5vw, 2.6rem);
   line-height: 0.95;
 }
@@ -279,21 +305,69 @@ button {
 }
 
 .category-header {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
   margin-bottom: 12px;
 }
 
-.category-header p {
+.category-header.collapsed {
+  margin-bottom: 0;
+}
+
+.category-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.category-title {
   margin: 0;
   font-size: 1.2rem;
   font-weight: 800;
 }
 
+.category-trailing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .category-emoji {
   font-size: 2rem;
+}
+
+.category-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 14px;
+  background: #9fcb8a;
+  color: white;
+  box-shadow: 0 10px 20px rgba(159, 203, 138, 0.28);
+}
+
+.category-chevron svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 160ms ease;
+}
+
+.category-chevron.collapsed svg {
+  transform: rotate(180deg);
+}
+
+:root[data-theme="dark"] .category-chevron {
+  box-shadow: 0 10px 22px rgba(10, 18, 12, 0.32);
 }
 
 .category-items {

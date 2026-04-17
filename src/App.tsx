@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { categories } from "./data/catalog";
 import {
   createQuantityDraft,
@@ -13,11 +13,77 @@ import {
 } from "./lib/grocio";
 import type { QuantityDraft, ThemeMode } from "./types";
 
+function GrocioLogo() {
+  return (
+    <svg
+      className="grocio-logo"
+      viewBox="0 0 256 256"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="grocioGradient" x1="40" y1="32" x2="216" y2="224" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#9fcb8a" />
+          <stop offset="1" stopColor="#7FBF6A" />
+        </linearGradient>
+        <filter
+          id="grocioShadow"
+          x="24"
+          y="28"
+          width="208"
+          height="200"
+          filterUnits="userSpaceOnUse"
+          colorInterpolationFilters="sRGB"
+        >
+          <feDropShadow dx="0" dy="8" stdDeviation="10" floodOpacity="0.16" />
+        </filter>
+      </defs>
+      <rect x="16" y="16" width="224" height="224" rx="56" fill="#F6FBF4" />
+      <g filter="url(#grocioShadow)">
+        <path
+          d="M64 92C64 83.1634 71.1634 76 80 76H176C184.837 76 192 83.1634 192 92V176C192 189.255 181.255 200 168 200H88C74.7452 200 64 189.255 64 176V92Z"
+          fill="url(#grocioGradient)"
+        />
+        <path
+          d="M92 92V80C92 60.1177 108.118 44 128 44C147.882 44 164 60.1177 164 80V92"
+          stroke="#5A9E4C"
+          strokeWidth="12"
+          strokeLinecap="round"
+        />
+      </g>
+      <path
+        d="M96 142L120 166L160 126"
+        stroke="white"
+        strokeWidth="16"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function CategoryChevronIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path
+        d="M5 8L10 13L15 8"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function App() {
   const [theme, setTheme] = useState<ThemeMode>("light");
   const [query, setQuery] = useState("");
   const [items, setItems] = useState(loadStoredItems);
   const [draft, setDraft] = useState<QuantityDraft | null>(null);
+  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+  const previousCompletion = useRef<Record<string, boolean>>({});
 
   const suggestions = useMemo(() => searchProducts(query), [query]);
   const groupedItems = useMemo(() => itemsByCategory(items), [items]);
@@ -35,6 +101,32 @@ function App() {
   useEffect(() => {
     saveItems(items);
   }, [items]);
+
+  useEffect(() => {
+    const nextCompletion = Object.fromEntries(
+      groupedItems.map(({ category, items: categoryItems }) => [
+        category.id,
+        categoryItems.every((item) => item.checked)
+      ])
+    );
+    const priorCompletion = previousCompletion.current;
+
+    previousCompletion.current = nextCompletion;
+
+    setCollapsedCategories((current) => {
+      const nextState = { ...current };
+      let hasChanges = false;
+
+      for (const [categoryId, isComplete] of Object.entries(nextCompletion)) {
+        if (isComplete && !priorCompletion[categoryId] && !nextState[categoryId]) {
+          nextState[categoryId] = true;
+          hasChanges = true;
+        }
+      }
+
+      return hasChanges ? nextState : current;
+    });
+  }, [groupedItems]);
 
   const quickPicks = useMemo(() => categories.slice(0, 4), []);
 
@@ -55,9 +147,9 @@ function App() {
       <main className="phone-frame">
         <header className="hero-card">
           <div className="hero-topline">
-            <div>
-              <p className="brand">Grocio</p>
-              <h1>Weekly Groceries</h1>
+            <div className="brand-lockup">
+              <GrocioLogo />
+              <span className="brand-wordmark">Grocio</span>
             </div>
             <button
               type="button"
@@ -134,57 +226,82 @@ function App() {
         </header>
 
         <section className="list-section">
-          {groupedItems.map(({ category, items: categoryItems }) => (
-            <article
-              key={category.id}
-              className="category-card"
-              aria-label={`Kategorie ${category.label}`}
-              style={
-                {
-                  "--category-accent": category.accent,
+          {groupedItems.map(({ category, items: categoryItems }) => {
+            const openCount = categoryItems.filter((item) => !item.checked).length;
+            const isCollapsed = collapsedCategories[category.id] ?? false;
+            const statusLabel = openCount === 0 ? "alles erledigt" : `${openCount} offen`;
+
+            return (
+              <article
+                key={category.id}
+                className="category-card"
+                aria-label={`Kategorie ${category.label}`}
+                style={
+                  {
+                    "--category-accent": category.accent,
                     "--category-surface": theme === "light" ? category.surface : category.surfaceDark
                   } as CSSProperties
-              }
-            >
-              <div className="category-header">
-                <div>
-                  <p>{category.label}</p>
-                  <span>{categoryItems.filter((item) => !item.checked).length} offen</span>
-                </div>
-                <span className="category-emoji" aria-hidden="true">
-                  {category.emoji}
-                </span>
-              </div>
+                }
+              >
+                <button
+                  type="button"
+                  className={`category-header ${isCollapsed ? "collapsed" : ""}`}
+                  aria-expanded={!isCollapsed}
+                  aria-controls={`category-items-${category.id}`}
+                  aria-label={`Kategorie ${category.label} ${isCollapsed ? "aufklappen" : "zuklappen"}`}
+                  onClick={() =>
+                    setCollapsedCategories((current) => ({
+                      ...current,
+                      [category.id]: !(current[category.id] ?? false)
+                    }))
+                  }
+                >
+                  <span className="category-copy">
+                    <span className="category-title">{category.label}</span>
+                    <span>{statusLabel}</span>
+                  </span>
+                  <span className="category-trailing">
+                    <span className="category-emoji" aria-hidden="true">
+                      {category.emoji}
+                    </span>
+                    <span className={`category-chevron ${isCollapsed ? "collapsed" : ""}`} aria-hidden="true">
+                      <CategoryChevronIcon />
+                    </span>
+                  </span>
+                </button>
 
-              <div className="category-items">
-                {categoryItems.map((item) => (
-                  <button
-                    key={`${item.productId}:${item.createdAt}`}
-                    type="button"
-                    className={`item-card ${item.checked ? "checked" : ""}`}
-                    onClick={() => setItems((currentItems) => toggleItem(currentItems, item.createdAt))}
-                    aria-label={`${item.name} ${item.amount} ${item.unit}`}
-                    aria-pressed={item.checked}
-                  >
-                    <span className="item-main">
-                      <span className="item-check" aria-hidden="true">
-                        {item.checked ? "✓" : item.emoji}
-                      </span>
-                      <span className="item-copy">
-                        <strong>{item.name}</strong>
-                        <small>
-                          {item.amount} {item.unit}
-                        </small>
-                      </span>
-                    </span>
-                    <span className="item-toggle" aria-hidden="true">
-                      {item.checked ? "Erledigt" : "Tippen zum Abhaken"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </article>
-          ))}
+                {!isCollapsed ? (
+                  <div id={`category-items-${category.id}`} className="category-items">
+                    {categoryItems.map((item) => (
+                      <button
+                        key={`${item.productId}:${item.createdAt}`}
+                        type="button"
+                        className={`item-card ${item.checked ? "checked" : ""}`}
+                        onClick={() => setItems((currentItems) => toggleItem(currentItems, item.createdAt))}
+                        aria-label={`${item.name} ${item.amount} ${item.unit}`}
+                        aria-pressed={item.checked}
+                      >
+                        <span className="item-main">
+                          <span className="item-check" aria-hidden="true">
+                            {item.checked ? "✓" : item.emoji}
+                          </span>
+                          <span className="item-copy">
+                            <strong>{item.name}</strong>
+                            <small>
+                              {item.amount} {item.unit}
+                            </small>
+                          </span>
+                        </span>
+                        <span className="item-toggle" aria-hidden="true">
+                          {item.checked ? "Erledigt" : "Tippen zum Abhaken"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
         </section>
       </main>
 
