@@ -89,6 +89,7 @@ function App() {
 
   const suggestions = useMemo(() => searchProducts(query), [query]);
   const groupedItems = useMemo(() => itemsByCategory(items), [items]);
+  const hasQuery = query.trim().length > 0;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -158,6 +159,17 @@ function App() {
             </button>
           </div>
 
+          <div className="quick-picks" aria-label="Kategorien">
+            {quickPicks.map((category) => (
+              <span key={category.id} className="quick-pick">
+                <span aria-hidden="true">{category.emoji}</span>
+                {category.label}
+              </span>
+            ))}
+          </div>
+        </header>
+
+        <section className="search-dock" aria-label="Artikel suchen und hinzufuegen">
           <label className="search-card" htmlFor="grocio-search">
             <span className="search-icon" aria-hidden="true">
               ⌕
@@ -168,20 +180,14 @@ function App() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Was brauchst du?"
               autoComplete="off"
+              aria-autocomplete="list"
+              aria-controls="grocio-suggestions"
+              aria-expanded={hasQuery}
             />
           </label>
 
-          <div className="quick-picks" aria-label="Kategorien">
-            {quickPicks.map((category) => (
-              <span key={category.id} className="quick-pick">
-                <span aria-hidden="true">{category.emoji}</span>
-                {category.label}
-              </span>
-            ))}
-          </div>
-
-          {query.trim() ? (
-            <section className="suggestions-panel" aria-label="Suchvorschlaege">
+          {hasQuery ? (
+            <section id="grocio-suggestions" className="suggestions-panel" aria-label="Suchvorschlaege">
               {suggestions.length > 0 ? (
                 suggestions.map((product) => {
                   const category = findCategory(product.categoryId);
@@ -215,7 +221,7 @@ function App() {
               )}
             </section>
           ) : null}
-        </header>
+        </section>
 
         <section className="list-section">
           {groupedItems.map(({ category, items: categoryItems }) => {
