@@ -1,0 +1,103 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import App from "./App";
+
+describe("Grocio", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("filters products and opens the quantity dialog", async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Ei");
+
+    await user.click(screen.getByRole("button", { name: /Vorschlag Eier/i }));
+
+    expect(screen.getByRole("dialog", { name: /Eier/i })).toBeInTheDocument();
+    expect(screen.getByText("Zur Liste hinzufuegen")).toBeInTheDocument();
+  });
+
+  it("adds the selected quantity to an existing item instead of duplicating it", async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Ban");
+    await user.click(screen.getByRole("button", { name: /Vorschlag Banane/i }));
+    await user.click(screen.getByRole("button", { name: "+" }));
+    await user.click(screen.getByRole("button", { name: "Zur Liste hinzufuegen" }));
+
+    expect(screen.getByText("8 Stk")).toBeInTheDocument();
+    expect(screen.getAllByText("Banane")).toHaveLength(1);
+  });
+
+  it("keeps separate rows when the same product is added with a different unit", async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Ban");
+    await user.click(screen.getByRole("button", { name: /Vorschlag Banane/i }));
+    await user.click(screen.getByRole("button", { name: "kg" }));
+    await user.click(screen.getByRole("button", { name: "Zur Liste hinzufuegen" }));
+
+    const pieceItem = screen.getByRole("button", { name: /Banane 6 Stk/i });
+    const kiloItem = screen.getByRole("button", { name: /Banane 1 kg/i });
+
+    expect(screen.getAllByText("Banane")).toHaveLength(2);
+    expect(pieceItem).toHaveAttribute("aria-pressed", "false");
+    expect(kiloItem).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(kiloItem);
+
+    expect(pieceItem).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: /Banane 1 kg/i })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps checked items in the same category", async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /Milch 2 l/i }));
+
+    const dairyCard = screen.getByRole("article", { name: "Kategorie Milchprodukte" });
+
+    expect(within(dairyCard).getByText("Milch")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Milch 2 l/i })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("still renders when localStorage access fails", () => {
+    const originalLocalStorage = window.localStorage;
+
+    Object.defineProperty(window, "localStorage", {
+      value: {
+        getItem: () => {
+          throw new Error("storage blocked");
+        },
+        setItem: () => {
+          throw new Error("storage blocked");
+        },
+        removeItem: () => {},
+        clear: () => {}
+      },
+      configurable: true
+    });
+
+    try {
+      render(<App />);
+
+      expect(screen.getByPlaceholderText("Was brauchst du?")).toBeInTheDocument();
+      expect(screen.getByText("Grocio")).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, "localStorage", {
+        value: originalLocalStorage,
+        configurable: true
+      });
+    }
+  });
+});
