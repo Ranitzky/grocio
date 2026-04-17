@@ -118,12 +118,17 @@ button {
   position: relative;
   width: min(100%, 430px);
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 64px);
+  height: calc(100dvh - 64px);
   background: var(--app-bg);
   border: 1px solid var(--line);
   border-radius: 32px;
   backdrop-filter: blur(22px);
   box-shadow: var(--shadow);
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .hero-card {
@@ -212,7 +217,6 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 18px;
   padding: 0 16px;
   min-height: 58px;
   border-radius: 20px;
@@ -252,7 +256,10 @@ button {
 .suggestions-panel {
   display: grid;
   gap: 10px;
-  margin-top: 16px;
+  margin: 0;
+  max-height: min(42vh, 280px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .suggestion-item {
@@ -302,9 +309,56 @@ button {
 }
 
 .list-section {
-  padding: 16px;
+  order: 1;
+  padding: 16px 16px calc(150px + env(safe-area-inset-bottom));
   display: grid;
   gap: 14px;
+  flex: 1 0 auto;
+}
+
+.search-dock {
+  order: 2;
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(92, 157, 98, 0.18);
+  border-radius: 24px 24px 32px 32px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 252, 248, 0.96) 26%, rgba(255, 252, 248, 0.99) 100%);
+  backdrop-filter: blur(22px);
+  box-shadow:
+    0 -14px 28px rgba(85, 71, 48, 0.08),
+    0 -2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+
+.search-dock .search-card {
+  margin-top: 0;
+  background: var(--panel-strong);
+  box-shadow: 0 10px 22px rgba(85, 71, 48, 0.08);
+}
+
+.search-dock .suggestions-panel {
+  order: -1;
+  max-height: min(38vh, 280px);
+}
+
+:root[data-theme="dark"] .search-dock {
+  border-top-color: rgba(159, 203, 138, 0.22);
+  background:
+    linear-gradient(180deg, rgba(24, 30, 37, 0.7) 0%, rgba(31, 37, 46, 0.96) 22%, rgba(31, 37, 46, 0.99) 100%);
+  box-shadow:
+    0 -18px 32px rgba(6, 8, 12, 0.34),
+    0 -1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="dark"] .search-dock .search-card {
+  box-shadow: 0 12px 26px rgba(5, 8, 12, 0.24);
 }
 
 .category-card {
