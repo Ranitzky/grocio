@@ -157,6 +157,6 @@ describe("Grocio", () => {
     render(<App />);
 
     expect(document.documentElement.dataset.theme).toBe("light");
-    expect(screen.getByRole("button", { name: "Theme wechseln" })).toHaveTextContent("☾");
+    expect(screen.getByRole("button", { name: "Theme wechseln" })).toHaveAttribute("aria-pressed", "false");
   });
 });
