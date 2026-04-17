@@ -87,7 +87,6 @@ function App() {
 
   const suggestions = useMemo(() => searchProducts(query), [query]);
   const groupedItems = useMemo(() => itemsByCategory(items), [items]);
-  const openItemsCount = items.filter((item) => !item.checked).length;
 
   useEffect(() => {
     const preferredDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -159,11 +158,6 @@ function App() {
             >
               {theme === "light" ? "☾" : "☀"}
             </button>
-          </div>
-
-          <div className="hero-stats">
-            <span>{openItemsCount} offen</span>
-            <span>{groupedItems.length} Kategorien</span>
           </div>
 
           <label className="search-card" htmlFor="grocio-search">
@@ -258,7 +252,7 @@ function App() {
                 >
                   <span className="category-copy">
                     <span className="category-title">{category.label}</span>
-                    <span>{statusLabel}</span>
+                    <span className="category-status">{statusLabel}</span>
                   </span>
                   <span className="category-trailing">
                     <span className="category-emoji" aria-hidden="true">

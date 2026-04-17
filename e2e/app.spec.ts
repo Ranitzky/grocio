@@ -7,8 +7,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("loads the same seeded shopping list on every fresh run", async ({ page }) => {
-  await expect(page.getByText("5 offen")).toBeVisible();
-  await expect(page.getByText("4 Kategorien")).toBeVisible();
+  await expect(page.getByPlaceholder("Was brauchst du?")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Kategorie Gemuese zuklappen/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /Banane 6 Stk/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /Milch 2 l/i })).toBeVisible();
 
@@ -26,11 +26,11 @@ test("adds a catalog item on top of the seeded data", async ({ page }) => {
   await page.getByRole("button", { name: "Zur Liste hinzufuegen" }).click();
 
   await expect(page.getByRole("button", { name: /Tomate 1 Stk/i })).toBeVisible();
-  await expect(page.getByText("6 offen")).toBeVisible();
+  await expect(page.getByText("3 offen")).toBeVisible();
 });
 
 test("starts a new test from the original seed instead of leaked browser state", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Banane 6 Stk/i })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: /Tomate 1 Stk/i })).toHaveCount(0);
-  await expect(page.getByText("5 offen")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Kategorie Gemuese zuklappen/i })).toBeVisible();
 });
