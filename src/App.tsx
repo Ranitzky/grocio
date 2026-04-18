@@ -25,7 +25,7 @@ import {
   updateProduct,
   upsertItem
 } from "./lib/grocio";
-import { AppIcon, categoryQuickPickIcon, CategoryChevronIcon, iconChoices } from "./lucide-icons";
+import { AppIcon, CategoryChevronIcon, categoryQuickPickIcon, iconChoices } from "./lucide-icons";
 import type { CatalogState, IconName, QuantityDraft, QuantityUnit, ThemeMode } from "./types";
 
 type SearchCreateDraft = {
@@ -130,7 +130,7 @@ function IconChoiceGrid({ value, onChange, labelPrefix }: IconChoiceGridProps) {
         className="icon-search-input"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Lucide-Icon suchen, z.B. ham oder shopping"
+        placeholder="Icon suchen, z.B. Pizza oder Fisch"
         aria-label={`${labelPrefix} Suche`}
       />
 
@@ -199,12 +199,19 @@ function App() {
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   const previousCompletion = useRef<Record<string, boolean>>({});
+  const categoryRefs = useRef<Record<string, HTMLElement | null>>({});
 
   const defaultCategoryIds = useMemo(() => new Set(defaultCategories.map((category) => category.id)), []);
   const defaultProductIds = useMemo(() => new Set(defaultProducts.map((product) => product.id)), []);
   const suggestions = useMemo(() => searchProducts(query, catalog.products), [catalog.products, query]);
   const groupedItems = useMemo(() => itemsByCategory(items, catalog.categories), [catalog.categories, items]);
-  const quickPicks = useMemo(() => catalog.categories.slice(0, 4), [catalog.categories]);
+  const quickPicks = useMemo(
+    () =>
+      groupedItems
+        .filter(({ items: categoryItems }) => categoryItems.some((item) => !item.checked))
+        .map(({ category }) => category),
+    [groupedItems]
+  );
   const customProducts = useMemo(
     () =>
       catalog.products
@@ -375,6 +382,20 @@ function App() {
     setItems((currentItems) => syncItemsWithProduct(currentItems, updatedProduct));
   }
 
+  function handleQuickPickClick(categoryId: string) {
+    setCollapsedCategories((current) => ({
+      ...current,
+      [categoryId]: false
+    }));
+
+    requestAnimationFrame(() => {
+      categoryRefs.current[categoryId]?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    });
+  }
+
   return (
     <div className="app-shell">
       <div className="backdrop backdrop-a" />
@@ -391,37 +412,34 @@ function App() {
                 type="button"
                 className="theme-switch"
                 onClick={() => setSettingsOpen(true)}
-                aria-label="Einstellungen oeffnen"
+                aria-label="Einstellungen öffnen"
               >
                 <AppIcon name="settings" strokeWidth={2.1} />
-              </button>
-              <button
-                type="button"
-                className="theme-switch"
-                onClick={() => setTheme((current) => (current === "light" ? "dark" : "light"))}
-                aria-label="Theme wechseln"
-                aria-pressed={theme === "dark"}
-              >
-                <AppIcon name={theme === "light" ? "moon" : "sun"} strokeWidth={2.1} />
               </button>
             </div>
           </div>
 
           <div className="quick-picks" aria-label="Kategorien">
             {quickPicks.map((category) => (
-              <span key={category.id} className="quick-pick">
+              <button
+                key={category.id}
+                type="button"
+                className="quick-pick"
+                onClick={() => handleQuickPickClick(category.id)}
+                aria-label={`Zur Kategorie ${category.label} springen`}
+              >
                 <AppIcon
                   name={categoryQuickPickIcon[category.id] ?? category.icon}
                   className="quick-pick-icon"
                   strokeWidth={2.1}
                 />
                 {category.label}
-              </span>
+              </button>
             ))}
           </div>
         </header>
 
-        <section className="search-dock" aria-label="Artikel suchen und hinzufuegen">
+        <section className="search-dock" aria-label="Artikel suchen und hinzufügen">
           <label className="search-card" htmlFor="grocio-search">
             <span className="search-icon" aria-hidden="true">
               <AppIcon name="search" strokeWidth={2.1} />
@@ -439,7 +457,7 @@ function App() {
           </label>
 
           {hasQuery ? (
-            <section id="grocio-suggestions" className="suggestions-panel" aria-label="Suchvorschlaege">
+            <section id="grocio-suggestions" className="suggestions-panel" aria-label="Suchvorschläge">
               {suggestions.map((product) => {
                 const category = findCategory(catalog.categories, product.categoryId);
 
@@ -490,7 +508,7 @@ function App() {
                   <strong>{showCreateSuggestion ? "Noch nicht im Katalog" : "Kein Treffer"}</strong>
                   <span>
                     {showCreateSuggestion
-                      ? "Du kannst den Artikel direkt anlegen und sofort zur Liste hinzufuegen."
+                      ? "Du kannst den Artikel direkt anlegen und sofort zur Liste hinzufügen."
                       : "Versuche einen anderen Suchbegriff."}
                   </span>
                 </div>
@@ -517,6 +535,9 @@ function App() {
                 key={category.id}
                 className="category-card"
                 aria-label={`Kategorie ${category.label}`}
+                ref={(node) => {
+                  categoryRefs.current[category.id] = node;
+                }}
                 style={
                   {
                     "--category-accent": category.accent,
@@ -564,11 +585,7 @@ function App() {
                       >
                         <span className="item-main">
                           <span className="item-check" aria-hidden="true">
-                            {item.checked ? (
-                              <AppIcon name="check" strokeWidth={2.5} />
-                            ) : (
-                              <AppIcon name={item.icon} className="item-icon" strokeWidth={2.1} />
-                            )}
+                            <AppIcon name={item.icon} className="item-icon" strokeWidth={2.1} />
                           </span>
                           <span className="item-copy">
                             <strong>{item.name}</strong>
@@ -578,7 +595,7 @@ function App() {
                           </span>
                         </span>
                         <span className="item-toggle" aria-hidden="true">
-                          {item.checked ? "Erledigt" : "Tippen zum Abhaken"}
+                          {item.checked ? <AppIcon name="check" strokeWidth={2.5} /> : null}
                         </span>
                       </button>
                     ))}
@@ -601,7 +618,7 @@ function App() {
           >
             <div className="dialog-topline">
               <div>
-                <p className="dialog-eyebrow">Artikel hinzufuegen</p>
+                <p className="dialog-eyebrow">Artikel hinzufügen</p>
                 <h2 id="quantity-title">
                   <span className="dialog-title-icon" aria-hidden="true">
                     <AppIcon name={draft.product.icon} strokeWidth={2.1} />
@@ -612,7 +629,7 @@ function App() {
               <button
                 type="button"
                 className="dialog-close"
-                aria-label="Dialog schliessen"
+                aria-label="Dialog schließen"
                 onClick={() => setDraft(null)}
               >
                 <AppIcon name="close" strokeWidth={2.2} />
@@ -620,7 +637,7 @@ function App() {
             </div>
 
             <div className="dialog-body">
-              <div className="amount-stepper" aria-label="Menge auswaehlen">
+              <div className="amount-stepper" aria-label="Menge auswählen">
                 <button
                   type="button"
                   aria-label="Menge verringern"
@@ -640,7 +657,7 @@ function App() {
                 <strong>{draft.amount}</strong>
                 <button
                   type="button"
-                  aria-label="Menge erhoehen"
+                  aria-label="Menge erhöhen"
                   onClick={() =>
                     setDraft((current) =>
                       current
@@ -680,7 +697,7 @@ function App() {
             </div>
 
             <button type="button" className="confirm-button" onClick={handleAddItem}>
-              Zur Liste hinzufuegen
+              Zur Liste hinzufügen
             </button>
           </section>
         </div>
@@ -708,7 +725,7 @@ function App() {
               <button
                 type="button"
                 className="dialog-close"
-                aria-label="Dialog schliessen"
+                aria-label="Dialog schließen"
                 onClick={() => setSearchCreateDraft(null)}
               >
                 <AppIcon name="close" strokeWidth={2.2} />
@@ -781,7 +798,7 @@ function App() {
                 />
               </div>
 
-              <div className="amount-stepper" aria-label="Menge auswaehlen">
+              <div className="amount-stepper" aria-label="Menge auswählen">
                 <button
                   type="button"
                   aria-label="Menge verringern"
@@ -801,7 +818,7 @@ function App() {
                 <strong>{searchCreateDraft.amount}</strong>
                 <button
                   type="button"
-                  aria-label="Menge erhoehen"
+                  aria-label="Menge erhöhen"
                   onClick={() =>
                     setSearchCreateDraft((current) =>
                       current
@@ -846,7 +863,7 @@ function App() {
               onClick={handleCreateFromSearch}
               disabled={!searchCreateDraft.name.trim()}
             >
-              Produkt anlegen und hinzufuegen
+              Produkt anlegen und hinzufügen
             </button>
           </section>
         </div>
@@ -863,7 +880,6 @@ function App() {
           >
             <div className="dialog-topline">
               <div>
-                <p className="dialog-eyebrow">Verwalten</p>
                 <h2 id="settings-title">
                   <span className="dialog-title-icon" aria-hidden="true">
                     <AppIcon name="settings" strokeWidth={2.1} />
@@ -874,7 +890,7 @@ function App() {
               <button
                 type="button"
                 className="dialog-close"
-                aria-label="Dialog schliessen"
+                aria-label="Dialog schließen"
                 onClick={() => setSettingsOpen(false)}
               >
                 <AppIcon name="close" strokeWidth={2.2} />
@@ -885,8 +901,33 @@ function App() {
               <section className="settings-panel">
                 <div className="settings-section-header">
                   <div>
+                    <h3>Darstellung</h3>
+                    <p>Wähle, ob Grocio im hellen oder dunklen Modus angezeigt wird.</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="settings-theme-toggle"
+                  onClick={() => setTheme((current) => (current === "light" ? "dark" : "light"))}
+                  aria-label="Theme wechseln"
+                  aria-pressed={theme === "dark"}
+                >
+                  <span className="settings-theme-copy">
+                    <strong>{theme === "dark" ? "Dunkler Modus" : "Heller Modus"}</strong>
+                    <small>{theme === "dark" ? "Zu hellem Modus wechseln" : "Zu dunklem Modus wechseln"}</small>
+                  </span>
+                  <span className="settings-theme-icon" aria-hidden="true">
+                    <AppIcon name={theme === "light" ? "moon" : "sun"} strokeWidth={2.1} />
+                  </span>
+                </button>
+              </section>
+
+              <section className="settings-panel">
+                <div className="settings-section-header">
+                  <div>
                     <h3>Kategorien</h3>
-                    <p>Lege eigene Kategorien an, waehle ein Icon, eine Farbe und sortiere die Reihenfolge.</p>
+                    <p>Lege eigene Kategorien an, wähle ein Icon, eine Farbe und sortiere die Reihenfolge.</p>
                   </div>
                 </div>
 
@@ -895,7 +936,7 @@ function App() {
                     <span>Kategoriename</span>
                     <input
                       value={categoryForm.label}
-                      placeholder="Zum Beispiel Wurst"
+                      placeholder="Zum Beispiel Tiefkühlkost"
                       onChange={(event) =>
                         setCategoryForm((current) => ({
                           ...current,
@@ -997,7 +1038,7 @@ function App() {
                         {isCustomCategory && editingCategoryId === category.id ? (
                           <div className="settings-inline-editor">
                             <div className="field-group">
-                              <span>Icon aendern</span>
+                              <span>Icon ändern</span>
                               <IconChoiceGrid
                                 value={category.icon}
                                 onChange={(icon) => handleCustomCategoryUpdate(category.id, { icon })}
@@ -1006,7 +1047,7 @@ function App() {
                             </div>
 
                             <div className="field-group">
-                              <span>Farbe aendern</span>
+                              <span>Farbe ändern</span>
                               <ColorChoiceGrid
                                 value={category.accent}
                                 onChange={(accent) => handleCustomCategoryUpdate(category.id, { accent })}
@@ -1025,7 +1066,7 @@ function App() {
                 <div className="settings-section-header">
                   <div>
                     <h3>Eigene Produkte</h3>
-                    <p>Lege Produkte einmal an, waehle direkt ein Icon und aendere es spaeter jederzeit.</p>
+                    <p>Lege Produkte einmal an, wähle direkt ein Icon und ändere es später jederzeit.</p>
                   </div>
                 </div>
 
@@ -1034,7 +1075,7 @@ function App() {
                     <span>Produktname</span>
                     <input
                       value={productForm.name}
-                      placeholder="Zum Beispiel Salami"
+                      placeholder="Zum Beispiel Margherita"
                       onChange={(event) =>
                         setProductForm((current) => ({
                           ...current,
@@ -1114,7 +1155,7 @@ function App() {
                 </div>
 
                 <div className="settings-note">
-                  Bestehende Produktnamen werden nicht doppelt angelegt. Eigene Produkte behalten ihr eigenes Icon auch dann, wenn du spaeter die Kategorie aenderst.
+                  Bestehende Produktnamen werden nicht doppelt angelegt. Eigene Produkte behalten ihr eigenes Icon auch dann, wenn du später die Kategorie änderst.
                 </div>
 
                 <div className="settings-list">
@@ -1151,7 +1192,7 @@ function App() {
                           {editingProductId === product.id ? (
                             <div className="settings-inline-editor">
                               <div className="field-group">
-                                <span>Icon aendern</span>
+                                <span>Icon ändern</span>
                                 <IconChoiceGrid
                                   value={product.icon}
                                   onChange={(icon) => handleCustomProductIconUpdate(product.id, icon)}
