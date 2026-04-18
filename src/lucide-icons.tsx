@@ -45,7 +45,6 @@ import {
   Sprout,
   Sun,
   Soup,
-  Toilet,
   Trash2,
   Wheat,
   Wine,
