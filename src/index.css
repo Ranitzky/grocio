@@ -76,12 +76,18 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
 button {
   cursor: pointer;
+}
+
+input,
+select {
+  color: var(--text);
 }
 
 .app-shell {
@@ -143,6 +149,12 @@ button {
   gap: 16px;
 }
 
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .brand-lockup {
   display: flex;
   align-items: center;
@@ -168,7 +180,8 @@ button {
 }
 
 .dialog-eyebrow,
-.quantity-dialog h2 {
+.quantity-dialog h2,
+.settings-dialog h2 {
   margin: 0;
 }
 
@@ -181,7 +194,8 @@ button {
   text-transform: uppercase;
 }
 
-.quantity-dialog h2 {
+.quantity-dialog h2,
+.settings-dialog h2 {
   font-size: clamp(2rem, 5vw, 2.6rem);
   line-height: 0.95;
   display: flex;
@@ -204,7 +218,8 @@ button {
 }
 
 .theme-switch,
-.dialog-close {
+.dialog-close,
+.icon-button {
   width: 42px;
   height: 42px;
   display: inline-flex;
@@ -217,7 +232,8 @@ button {
 }
 
 .theme-switch svg,
-.dialog-close svg {
+.dialog-close svg,
+.icon-button svg {
   width: 1.2rem;
   height: 1.2rem;
 }
@@ -242,7 +258,8 @@ button {
   font-size: 1rem;
 }
 
-.search-card input::placeholder {
+.search-card input::placeholder,
+.field-group input::placeholder {
   color: var(--text-soft);
 }
 
@@ -299,6 +316,10 @@ button {
   color: var(--text);
 }
 
+.suggestion-create {
+  border-style: dashed;
+}
+
 .suggestion-main {
   display: flex;
   align-items: center;
@@ -306,7 +327,8 @@ button {
   text-align: left;
 }
 
-.suggestion-icon {
+.suggestion-icon,
+.settings-product-icon {
   width: 1.75rem;
   height: 1.75rem;
   display: inline-flex;
@@ -316,6 +338,7 @@ button {
 }
 
 .suggestion-icon svg,
+.settings-product-icon svg,
 .category-icon svg,
 .item-check svg,
 .dialog-title-icon svg {
@@ -324,14 +347,18 @@ button {
 }
 
 .suggestion-main strong,
-.item-copy strong {
+.item-copy strong,
+.settings-row-copy strong {
   display: block;
   font-size: 1rem;
 }
 
 .suggestion-main small,
 .item-copy small,
-.empty-state span {
+.settings-row-copy small,
+.empty-state span,
+.settings-note,
+.settings-section-header p {
   color: var(--text-soft);
   font-size: 0.9rem;
 }
@@ -345,12 +372,20 @@ button {
   border: 1px dashed var(--line);
 }
 
+.empty-state-compact {
+  padding: 16px;
+}
+
 .list-section {
   order: 1;
   padding: 16px 16px calc(150px + env(safe-area-inset-bottom));
   display: grid;
   gap: 14px;
   flex: 1 0 auto;
+}
+
+.list-empty-state {
+  margin-bottom: 2px;
 }
 
 .search-dock {
@@ -561,15 +596,27 @@ button {
   justify-content: center;
   padding: 16px;
   background: rgba(9, 14, 19, 0.48);
+  overflow-y: auto;
+}
+
+.quantity-dialog,
+.settings-dialog {
+  border-radius: 28px;
+  background: var(--panel-strong);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
 }
 
 .quantity-dialog {
   width: min(100%, 430px);
-  border-radius: 28px;
   padding: 22px;
-  background: var(--panel-strong);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
+}
+
+.settings-dialog {
+  width: min(100%, 720px);
+  max-height: min(88vh, 860px);
+  padding: 22px;
+  overflow-y: auto;
 }
 
 .dialog-topline {
@@ -594,6 +641,10 @@ button {
   margin-top: 20px;
 }
 
+.dialog-form-grid {
+  gap: 14px;
+}
+
 .amount-stepper {
   display: grid;
   grid-template-columns: 56px 1fr 56px;
@@ -603,14 +654,16 @@ button {
 
 .amount-stepper button,
 .unit-grid button,
-.confirm-button {
+.confirm-button,
+.secondary-button {
   min-height: 52px;
   border-radius: 18px;
   border: 1px solid var(--line);
 }
 
 .amount-stepper button,
-.unit-grid button {
+.unit-grid button,
+.secondary-button {
   background: var(--panel);
   color: var(--text);
 }
@@ -639,11 +692,239 @@ button {
   border-color: transparent;
 }
 
-.confirm-button {
+.confirm-button,
+.secondary-button {
   width: 100%;
   margin-top: 18px;
   font-size: 1rem;
   font-weight: 700;
+}
+
+.confirm-button:disabled,
+.secondary-button:disabled,
+.icon-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.settings-layout {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.settings-panel {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.settings-section-header h3 {
+  margin: 0 0 6px;
+  font-size: 1.18rem;
+}
+
+.settings-section-header p {
+  margin: 0;
+}
+
+.settings-form {
+  display: grid;
+  gap: 12px;
+}
+
+.field-group {
+  display: grid;
+  gap: 8px;
+}
+
+.field-group span {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.choice-caption {
+  color: var(--text-soft);
+  font-size: 0.86rem;
+}
+
+.field-group input,
+.field-group select {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel-strong);
+  outline: 0;
+}
+
+.field-group-color input[type="color"] {
+  width: 56px;
+  min-width: 56px;
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.color-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.color-input-wrap strong {
+  font-size: 0.95rem;
+}
+
+.settings-list {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel-strong);
+}
+
+.settings-inline-editor {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.category-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  flex: 0 0 auto;
+}
+
+.settings-row-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.settings-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+}
+
+.icon-button.active {
+  background: var(--brand);
+  color: white;
+  border-color: transparent;
+}
+
+.settings-note {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--panel-muted);
+  border: 1px dashed var(--line);
+}
+
+.icon-choice-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.icon-search-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel-strong);
+  color: var(--text);
+  outline: 0;
+}
+
+.icon-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.icon-choice-button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel-strong);
+  color: var(--text);
+}
+
+.icon-choice-button svg,
+.color-choice-button {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.icon-choice-button.active {
+  background: var(--brand);
+  color: white;
+  border-color: transparent;
+}
+
+.color-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.color-choice-button {
+  min-height: 32px;
+  min-width: 32px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+}
+
+.color-choice-button.active {
+  border-color: var(--text);
+  transform: scale(1.05);
+}
+
+:root[data-theme="dark"] .color-choice-button.active {
+  border-color: white;
+}
+
+@media (max-width: 520px) {
+  .icon-choice-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .color-choice-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 800px) {
@@ -656,5 +937,9 @@ button {
   .phone-frame {
     max-height: calc(100vh - 80px);
     overflow: auto;
+  }
+
+  .settings-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
-import { THEME_STORAGE_KEY } from "./lib/grocio";
+import { predefinedCategoryColors, THEME_STORAGE_KEY } from "./lib/grocio";
 
 describe("Grocio", () => {
   beforeEach(() => {
@@ -29,7 +29,7 @@ describe("Grocio", () => {
 
     await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Ban");
     await user.click(screen.getByRole("button", { name: /Vorschlag Banane/i }));
-    await user.click(screen.getByRole("button", { name: "+" }));
+    await user.click(screen.getByRole("button", { name: "Menge erhoehen" }));
     await user.click(screen.getByRole("button", { name: "Zur Liste hinzufuegen" }));
 
     expect(screen.getByText("8 Stk")).toBeInTheDocument();
@@ -158,5 +158,64 @@ describe("Grocio", () => {
 
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(screen.getByRole("button", { name: "Theme wechseln" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("creates a custom product from free text search and persists it for later suggestions", async () => {
+    const user = userEvent.setup();
+    const firstRender = render(<App />);
+
+    await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Salami");
+    await user.click(screen.getByRole("button", { name: /Eigenes Produkt Salami anlegen/i }));
+
+    expect(screen.getByRole("dialog", { name: /Produkt anlegen/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Produkt anlegen und hinzufuegen" }));
+
+    expect(screen.getByRole("button", { name: /Salami 1 Stk/i })).toBeInTheDocument();
+
+    firstRender.unmount();
+    render(<App />);
+
+    await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Salami");
+
+    expect(screen.getByRole("button", { name: /Vorschlag Salami/i })).toBeInTheDocument();
+  });
+
+  it("lets users add custom categories and products from settings", async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: "Einstellungen oeffnen" }));
+
+    await user.type(screen.getByPlaceholderText("Zum Beispiel Wurst"), "Wurst");
+    expect(predefinedCategoryColors).toHaveLength(10);
+    expect(screen.getByRole("button", { name: "Kategorienfarbe: Farbe 10" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Kategorienfarbe: Farbe 11" })).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Kategorie-Icon Suche" }), "ham");
+    await user.click(screen.getByRole("button", { name: "Kategorie-Icon: Schinken" }));
+    await user.click(screen.getByRole("button", { name: "Kategorie anlegen" }));
+
+    expect(screen.getByText("Eigen")).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText("Zum Beispiel Salami"), "Salami");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Kategorie" }), "Wurst");
+    await user.type(screen.getByRole("textbox", { name: "Produkt-Icon Suche" }), "beef");
+    await user.click(screen.getByRole("button", { name: "Produkt-Icon: Rind" }));
+    await user.click(screen.getByRole("button", { name: "Produkt anlegen" }));
+
+    expect(screen.getByText("Wurst · Stk")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Produkt Salami bearbeiten" }));
+    await user.type(screen.getByRole("textbox", { name: "Produkt Salami Icon Suche" }), "hamburger");
+    await user.click(screen.getByRole("button", { name: "Produkt Salami Icon: Burger" }));
+    await user.click(screen.getByRole("button", { name: "Kategorie Wurst bearbeiten" }));
+    await user.type(screen.getByRole("textbox", { name: "Kategorie Wurst Icon Suche" }), "pizza");
+    await user.click(screen.getByRole("button", { name: "Kategorie Wurst Icon: Pizza" }));
+    await user.click(screen.getByRole("button", { name: "Dialog schliessen" }));
+
+    await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Salami");
+
+    expect(screen.getByRole("button", { name: /Vorschlag Salami in Wurst/i })).toBeInTheDocument();
   });
 });
