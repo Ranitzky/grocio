@@ -34,8 +34,26 @@ export type IconName =
   | "soap"
   | "bubbles"
   | "trash-bag"
+  | "beef"
+  | "ham"
+  | "fish"
+  | "drumstick"
+  | "pizza"
+  | "hamburger"
+  | "cookie"
+  | "candy"
+  | "glass-water"
+  | "shopping-basket"
+  | "chef-hat"
+  | "beer"
+  | "wine"
   | "sun"
   | "moon"
+  | "settings"
+  | "pencil"
+  | "plus"
+  | "arrow-up"
+  | "arrow-down"
   | "search"
   | "check"
   | "close";
@@ -73,4 +91,10 @@ export type QuantityDraft = {
   product: Product;
   amount: number;
   unit: QuantityUnit;
+};
+
+export type CatalogState = {
+  categories: Category[];
+  products: Product[];
+  categoryOrder: string[];
 };
