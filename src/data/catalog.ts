@@ -3,7 +3,7 @@ import type { Category, Product, QuantityUnit, ShoppingItem } from "../types";
 export const categories: Category[] = [
   {
     id: "vegetables",
-    label: "Gemuese",
+    label: "Gemüse",
     icon: "broccoli",
     accent: "#4c9b63",
     surface: "linear-gradient(135deg, rgba(104, 178, 117, 0.30), rgba(222, 245, 213, 0.95))",
@@ -73,24 +73,24 @@ export const products: Product[] = [
   { id: "milch", name: "Milch", categoryId: "dairy", icon: "milk", defaultUnit: "l" },
   { id: "eier", name: "Eier", categoryId: "dairy", icon: "egg", defaultUnit: stk },
   { id: "joghurt", name: "Joghurt", categoryId: "dairy", icon: "bowl", defaultUnit: packung },
-  { id: "kaese", name: "Kaese", categoryId: "dairy", icon: "cheese", defaultUnit: packung },
+  { id: "kaese", name: "Käse", categoryId: "dairy", icon: "cheese", defaultUnit: packung },
   { id: "butter", name: "Butter", categoryId: "dairy", icon: "butter", defaultUnit: packung },
   { id: "quark", name: "Quark", categoryId: "dairy", icon: "bowl", defaultUnit: packung },
   { id: "brot", name: "Brot", categoryId: "bakery", icon: "bread", defaultUnit: stk },
-  { id: "broetchen", name: "Broetchen", categoryId: "bakery", icon: "croissant", defaultUnit: stk },
+  { id: "broetchen", name: "Brötchen", categoryId: "bakery", icon: "croissant", defaultUnit: stk },
   { id: "toast", name: "Toast", categoryId: "bakery", icon: "bread", defaultUnit: packung },
   { id: "croissant", name: "Croissant", categoryId: "bakery", icon: "croissant", defaultUnit: stk },
   { id: "nudeln", name: "Nudeln", categoryId: "pantry", icon: "pasta", defaultUnit: packung },
   { id: "reis", name: "Reis", categoryId: "pantry", icon: "rice", defaultUnit: "kg" },
   { id: "passata", name: "Passata", categoryId: "pantry", icon: "tomato", defaultUnit: packung },
-  { id: "olivenoel", name: "Olivenoel", categoryId: "pantry", icon: "olive-oil", defaultUnit: "l" },
+  { id: "olivenoel", name: "Olivenöl", categoryId: "pantry", icon: "olive-oil", defaultUnit: "l" },
   { id: "kaffee", name: "Kaffee", categoryId: "pantry", icon: "coffee", defaultUnit: packung },
-  { id: "muesli", name: "Muesli", categoryId: "pantry", icon: "bowl", defaultUnit: packung },
+  { id: "muesli", name: "Müsli", categoryId: "pantry", icon: "bowl", defaultUnit: packung },
   { id: "toilettenpapier", name: "Toilettenpapier", categoryId: "household", icon: "paper-roll", defaultUnit: packung },
-  { id: "kuechenrolle", name: "Kuechenrolle", categoryId: "household", icon: "paper-roll", defaultUnit: packung },
-  { id: "spuelmittel", name: "Spuelmittel", categoryId: "household", icon: "soap", defaultUnit: packung },
+  { id: "kuechenrolle", name: "Küchenrolle", categoryId: "household", icon: "paper-roll", defaultUnit: packung },
+  { id: "spuelmittel", name: "Spülmittel", categoryId: "household", icon: "soap", defaultUnit: packung },
   { id: "waschmittel", name: "Waschmittel", categoryId: "household", icon: "bubbles", defaultUnit: packung },
-  { id: "muellbeutel", name: "Muellbeutel", categoryId: "household", icon: "trash-bag", defaultUnit: packung }
+  { id: "muellbeutel", name: "Müllbeutel", categoryId: "household", icon: "trash-bag", defaultUnit: packung }
 ];
 
 export const initialItems: ShoppingItem[] = [

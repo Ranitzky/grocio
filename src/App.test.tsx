@@ -19,7 +19,7 @@ describe("Grocio", () => {
     await user.click(screen.getByRole("button", { name: /Vorschlag Eier/i }));
 
     expect(screen.getByRole("dialog", { name: /Eier/i })).toBeInTheDocument();
-    expect(screen.getByText("Zur Liste hinzufuegen")).toBeInTheDocument();
+    expect(screen.getByText("Zur Liste hinzufügen")).toBeInTheDocument();
   });
 
   it("adds the selected quantity to an existing item instead of duplicating it", async () => {
@@ -29,8 +29,8 @@ describe("Grocio", () => {
 
     await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Ban");
     await user.click(screen.getByRole("button", { name: /Vorschlag Banane/i }));
-    await user.click(screen.getByRole("button", { name: "Menge erhoehen" }));
-    await user.click(screen.getByRole("button", { name: "Zur Liste hinzufuegen" }));
+    await user.click(screen.getByRole("button", { name: "Menge erhöhen" }));
+    await user.click(screen.getByRole("button", { name: "Zur Liste hinzufügen" }));
 
     expect(screen.getByText("8 Stk")).toBeInTheDocument();
     expect(screen.getAllByText("Banane")).toHaveLength(1);
@@ -44,7 +44,7 @@ describe("Grocio", () => {
     await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Ban");
     await user.click(screen.getByRole("button", { name: /Vorschlag Banane/i }));
     await user.click(screen.getByRole("button", { name: "kg" }));
-    await user.click(screen.getByRole("button", { name: "Zur Liste hinzufuegen" }));
+    await user.click(screen.getByRole("button", { name: "Zur Liste hinzufügen" }));
 
     const pieceItem = screen.getByRole("button", { name: /Banane 6 Stk/i });
     const kiloItem = screen.getByRole("button", { name: /Banane 1 kg/i });
@@ -64,12 +64,19 @@ describe("Grocio", () => {
 
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /Milch 2 l/i }));
+    const milkItem = screen.getByRole("button", { name: /Milch 2 l/i });
+
+    expect(milkItem.querySelectorAll("svg")).toHaveLength(1);
+    expect(within(milkItem).queryByText("Tippen zum Abhaken")).not.toBeInTheDocument();
+
+    await user.click(milkItem);
 
     const dairyCard = screen.getByRole("article", { name: "Kategorie Milchprodukte" });
 
     expect(within(dairyCard).getByText("Milch")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Milch 2 l/i })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /Milch 2 l/i }).querySelectorAll("svg")).toHaveLength(2);
+    expect(within(screen.getByRole("button", { name: /Milch 2 l/i })).queryByText("Erledigt")).not.toBeInTheDocument();
   });
 
   it("lets categories be collapsed and expanded manually", async () => {
@@ -112,6 +119,25 @@ describe("Grocio", () => {
     expect(within(fruitCard).queryByText("Banane")).not.toBeInTheDocument();
   });
 
+  it("shows quick-picks only for categories with open items and opens collapsed categories on click", async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    expect(screen.getByRole("button", { name: "Zur Kategorie Gemüse springen" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zur Kategorie Obst springen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Zur Kategorie Haushalt springen" })).not.toBeInTheDocument();
+
+    const dairyCard = screen.getByRole("article", { name: "Kategorie Milchprodukte" });
+    await user.click(within(dairyCard).getByRole("button", { name: /Kategorie Milchprodukte zuklappen/i }));
+
+    expect(within(dairyCard).queryByText("Milch")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Zur Kategorie Milchprodukte springen" }));
+
+    expect(within(dairyCard).getByText("Milch")).toBeInTheDocument();
+  });
+
   it("still renders when localStorage access fails", () => {
     const originalLocalStorage = window.localStorage;
 
@@ -148,6 +174,7 @@ describe("Grocio", () => {
 
     expect(document.documentElement.dataset.theme).toBe("dark");
 
+    await user.click(screen.getByRole("button", { name: "Einstellungen öffnen" }));
     await user.click(screen.getByRole("button", { name: "Theme wechseln" }));
 
     expect(document.documentElement.dataset.theme).toBe("light");
@@ -157,6 +184,7 @@ describe("Grocio", () => {
     render(<App />);
 
     expect(document.documentElement.dataset.theme).toBe("light");
+    await user.click(screen.getByRole("button", { name: "Einstellungen öffnen" }));
     expect(screen.getByRole("button", { name: "Theme wechseln" })).toHaveAttribute("aria-pressed", "false");
   });
 
@@ -169,7 +197,7 @@ describe("Grocio", () => {
 
     expect(screen.getByRole("dialog", { name: /Produkt anlegen/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Produkt anlegen und hinzufuegen" }));
+    await user.click(screen.getByRole("button", { name: "Produkt anlegen und hinzufügen" }));
 
     expect(screen.getByRole("button", { name: /Salami 1 Stk/i })).toBeInTheDocument();
 
@@ -186,9 +214,9 @@ describe("Grocio", () => {
 
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: "Einstellungen oeffnen" }));
+    await user.click(screen.getByRole("button", { name: "Einstellungen öffnen" }));
 
-    await user.type(screen.getByPlaceholderText("Zum Beispiel Wurst"), "Wurst");
+    await user.type(screen.getByPlaceholderText("Zum Beispiel Tiefkühlkost"), "Wurst");
     expect(predefinedCategoryColors).toHaveLength(10);
     expect(screen.getByRole("button", { name: "Kategorienfarbe: Farbe 10" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Kategorienfarbe: Farbe 11" })).not.toBeInTheDocument();
@@ -212,7 +240,7 @@ describe("Grocio", () => {
     await user.click(screen.getByRole("button", { name: "Kategorie Wurst bearbeiten" }));
     await user.type(screen.getByRole("textbox", { name: "Kategorie Wurst Icon Suche" }), "pizza");
     await user.click(screen.getByRole("button", { name: "Kategorie Wurst Icon: Pizza" }));
-    await user.click(screen.getByRole("button", { name: "Dialog schliessen" }));
+    await user.click(screen.getByRole("button", { name: "Dialog schließen" }));
 
     await user.type(screen.getByPlaceholderText("Was brauchst du?"), "Salami");
 

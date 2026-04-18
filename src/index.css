@@ -217,6 +217,10 @@ select {
   font-size: 0.88rem;
 }
 
+.quick-pick {
+  cursor: pointer;
+}
+
 .theme-switch,
 .dialog-close,
 .icon-button {
@@ -584,8 +588,19 @@ select {
 }
 
 .item-toggle {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
   color: var(--item-muted);
   font-size: 0.84rem;
+}
+
+.item-toggle svg {
+  width: 1rem;
+  height: 1rem;
 }
 
 .dialog-backdrop {
@@ -711,11 +726,14 @@ select {
   display: grid;
   gap: 16px;
   margin-top: 20px;
+  align-items: start;
 }
 
 .settings-panel {
   display: grid;
   gap: 16px;
+  align-content: start;
+  min-width: 0;
   padding: 18px;
   border-radius: 24px;
   background: var(--panel);
@@ -734,11 +752,57 @@ select {
 .settings-form {
   display: grid;
   gap: 12px;
+  min-width: 0;
+}
+
+.settings-theme-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel-strong);
+  color: var(--text);
+  text-align: left;
+}
+
+.settings-theme-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.settings-theme-copy strong {
+  font-size: 1rem;
+}
+
+.settings-theme-copy small {
+  color: var(--text-soft);
+}
+
+.settings-theme-icon {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+.settings-theme-icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
 .field-group {
   display: grid;
   gap: 8px;
+  min-width: 0;
 }
 
 .field-group span {
@@ -782,17 +846,21 @@ select {
 .settings-list {
   display: grid;
   gap: 10px;
+  min-width: 0;
 }
 
 .settings-stack {
   display: grid;
   gap: 10px;
+  min-width: 0;
 }
 
 .settings-row {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   padding: 14px;
   border-radius: 18px;
   border: 1px solid var(--line);
@@ -821,6 +889,7 @@ select {
   display: grid;
   gap: 2px;
   min-width: 0;
+  overflow: hidden;
   flex: 1 1 auto;
 }
 
@@ -828,6 +897,7 @@ select {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 0 auto;
 }
 
 .icon-button {
@@ -851,6 +921,7 @@ select {
 .icon-choice-picker {
   display: grid;
   gap: 10px;
+  min-width: 0;
 }
 
 .icon-search-input {
