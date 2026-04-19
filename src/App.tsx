@@ -437,6 +437,10 @@ function App() {
               </button>
             ))}
           </div>
+
+          <p className="storage-banner" role="note">
+            Deine Daten bleiben in diesem Browser auf diesem Gerät gespeichert.
+          </p>
         </header>
 
         <section className="search-dock" aria-label="Artikel suchen und hinzufügen">
@@ -926,6 +930,21 @@ function App() {
               <section className="settings-panel">
                 <div className="settings-section-header">
                   <div>
+                    <h3>Speicherung</h3>
+                    <p>Grocio speichert Deine Daten nur lokal in diesem Browser.</p>
+                  </div>
+                </div>
+
+                <p className="settings-note">
+                  Wenn Du Browserdaten löschst oder einen anderen Browser oder ein anderes Gerät nutzt, beginnt die
+                  Liste dort neu. Das Hosting auf einem Server sorgt nur dafür, dass die App erreichbar ist, nicht für
+                  eine zentrale Datenspeicherung.
+                </p>
+              </section>
+
+              <section className="settings-panel">
+                <div className="settings-section-header">
+                  <div>
                     <h3>Kategorien</h3>
                     <p>Lege eigene Kategorien an, wähle ein Icon, eine Farbe und sortiere die Reihenfolge.</p>
                   </div>
@@ -1075,7 +1094,7 @@ function App() {
                     <span>Produktname</span>
                     <input
                       value={productForm.name}
-                      placeholder="Zum Beispiel Margherita"
+                      placeholder="Zum Beispiel Salami"
                       onChange={(event) =>
                         setProductForm((current) => ({
                           ...current,

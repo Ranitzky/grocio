@@ -1,0 +1,8 @@
+services:
+  grocio:
+    build:
+      context: .
+    image: grocio:local
+    ports:
+      - "${PORT:-8080}:8080"
+    restart: unless-stopped

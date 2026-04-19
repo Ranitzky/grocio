@@ -6,6 +6,8 @@
   "scripts": {
     "check": "npm run build && npm run lint",
     "dev": "vite",
+    "docker:build": "docker build -t grocio:local .",
+    "docker:run": "docker run --rm -p ${PORT:-8080}:8080 grocio:local",
     "build": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
