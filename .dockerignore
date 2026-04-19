@@ -1,0 +1,7 @@
+dist
+node_modules
+test-results
+.git
+.github
+.DS_Store
+npm-debug.log*

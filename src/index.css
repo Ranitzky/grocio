@@ -288,6 +288,16 @@ select {
   margin-top: 14px;
 }
 
+.storage-banner {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
 .quick-pick {
   gap: 8px;
 }
