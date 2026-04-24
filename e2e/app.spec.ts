@@ -110,7 +110,7 @@ test("creates a custom product in settings and syncs icon changes to existing li
   await page.getByRole("button", { name: "Einstellungen öffnen" }).click();
 
   const settingsDialog = page.getByRole("dialog", { name: "Einstellungen" });
-  await settingsDialog.getByPlaceholder("Zum Beispiel Margherita").fill("Limo");
+  await settingsDialog.getByLabel("Produktname").fill("Limo");
   await settingsDialog.getByLabel("Standard-Einheit").selectOption("l");
   await settingsDialog.getByRole("button", { name: "Produkt anlegen" }).click();
 
