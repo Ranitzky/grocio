@@ -1,130 +1,85 @@
 # Grocio
 
-Grocio is a local single-user shopping list app built with React and Vite.
+Grocio is a self-hosted shopping list for one household. Open the same HTTPS address on each phone. Everyone shares the list, products and category order. There are no personal accounts, device registrations or external services.
 
-It is designed to run well during development with `npm run dev` and to ship as a small Docker container for Unraid, home servers, and regular computers.
+The Go server embeds HTML, CSS, JavaScript modules, icons and the service worker. It uses SQLite through `mattn/go-sqlite3`. Node.js is only needed for Playwright. There is no frontend build.
 
-Current app version: `0.1.0`
+## Run with Docker
 
-## Important storage note
+Build and run locally with Docker Compose.
 
-Grocio stores all list and catalog data in the browser `localStorage` of the device and browser currently in use.
+```sh
+docker compose up --build -d
+```
 
-- Hosting Grocio on a server makes the app reachable, but it does not add server-side persistence.
-- Switching to another browser or device starts with a fresh local state.
-- Clearing browser storage also removes the saved Grocio data for that browser.
-- No Docker volume is required for version 1 because the container is intentionally stateless.
+The container runs as UID/GID `10001:10001`, listens on **8070** and stores its database under `/data` in the named volume `grocio-data`. The host port defaults to 8070 and can be overridden with `PORT`. For a bind mount, grant that UID write access to the data directory. Keep the port on a trusted network, reachable only through your reverse proxy. Restrict the host binding in Compose if necessary.
 
-The app also shows this limitation in the UI so users do not confuse hosting with shared storage.
+Use a dedicated domain or subdomain at the root path. Terminate HTTPS at the reverse proxy. Preserve the Host header, overwrite `X-Forwarded-Proto` with `https` and disable buffering for `/api/events`. Support long-lived SSE requests with timeouts above 20 seconds. Do not cache API responses. The health endpoint is `GET /health`.
 
-## Development
+**Complete setup before allowing public access.** The first visitor who successfully submits the setup form sets the shared password. Initially restrict access to yourself at the reverse proxy. Choose a unique password of at least 12 characters. No setup token or password environment variable is required.
 
-Requirements:
+### Access and recovery
 
-- Node.js 22
-- npm
+Sign in with the shared password. Sessions expire after 30 days. Changing the password in Settings requires the current password and invalidates existing sessions. To recover access, run the following command on the Docker host.
 
-Install dependencies and start the Vite dev server:
+```sh
+docker compose exec grocio /grocio recover
+```
 
-```bash
+Select **Forgot your password?** and enter the single-use key within ten minutes. Set a new password in the app, then sign in again. Generating a new key replaces the previous one.
+
+For optional proxy authentication, explicitly set `GROCIO_AUTH=proxy` and set `GROCIO_PROXY_SECRET` to a random secret of at least 32 characters. Authenticate every request at the proxy, remove any client-supplied `X-Grocio-Proxy` header and inject that secret as `X-Grocio-Proxy` upstream. Never send the secret to the browser. The proxy controls session duration and sign-out. Restrict direct access to the container. In this mode Grocio skips its own password screen.
+
+## Shopping
+
+- Start with an empty list, six categories and 36 products. The previous browser-only data is left untouched. There is no automatic migration.
+- Search in English or German. Tap a suggestion to add one default unit. Press Enter to add an exact match or a free-text item. A free-text item can later be saved to the catalog.
+- Tap an item to check it off. Undo is available for six seconds, most recent first. Tap its quantity to edit or remove it. Pieces and packs are whole numbers. Weights and volumes accept up to three decimal places. Different units remain separate.
+- Reorder categories in Settings to match the store. Hidden products and categories are excluded from suggestions. Existing open items remain on the list.
+- English is the default. Choose German or English and a system, light or dark appearance per browser. The translation table lives in `web/i18n.js`. User-defined names are shared verbatim.
+
+### Offline and live updates
+
+Open the app online once in each browser or installed web app. Wait for **Offline ready** before disconnecting. A service worker caches public assets. IndexedDB stores the household snapshot and queued edits. The app can be installed from the browser's home screen menu. Catalog management, import, export and account changes require connectivity.
+
+While offline, add, edit, check off and undo items. Reopen the app to resume synchronization. The server sends revision notifications using Server-Sent Events. Retried operations have unique IDs. Conflicting edits are held for review per item while unrelated edits continue. Checking off the same unchanged item twice completes it once.
+
+Use a trusted browser. A password change cannot erase a disconnected phone's local copy. When a session expires, sign in again to sync. Signing out clears the local shopping data after warning about pending edits. Clearing the browser's storage can lose unsent changes.
+
+## Export and restore
+
+**Settings → Export JSON** downloads the synchronized list and complete catalog, including hidden entries and category order. Passwords and sessions are excluded. Sync any pending changes first.
+
+**Import JSON** accepts Grocio's `grocio/1` format. Review the counts and entries, optionally download the current state, then confirm. A changed server revision requires a new preview. The server applies the import in one transaction. Other browsers with old pending edits must review them before applying them to the new data.
+
+- **Replace** restores the exported shopping data. Access, language and appearance are unchanged.
+- **Merge** matches stable IDs and prompts for matching names with different IDs. The file supplies quantities for matching units, catalog defaults and order. Local-only entries remain. You can keep existing catalog details per entry.
+
+For a full backup, stop the container with `docker compose stop grocio`, copy the complete contents of `/data` from the volume to secure backup storage, then run `docker compose start grocio`. To restore, stop Grocio, preserve a copy of the current volume, restore the complete backup into the volume with the same ownership, and restart. Full backups contain authentication data. Change the password after restoring if old sessions should no longer be valid.
+
+## Development and verification
+
+Use Go 1.26 or newer, CGO and a C compiler. Run the server directly with loopback-only HTTP for development.
+
+```sh
+GROCIO_LOCAL=1 go run .
+```
+
+Open [localhost:8070](http://localhost:8070). The default data directory outside Docker is `./data`. Override it with `GROCIO_DATA`. Restart after changing embedded assets. Close existing tabs to activate a newly installed service worker.
+
+```sh
+go test ./...
+go test -race ./...
+go vet ./...
 npm ci
-npm run dev
+npx playwright install chromium webkit
+npm run test:e2e
 ```
 
-Run quality checks:
+The browser tests use isolated Go processes and temporary SQLite databases. They cover mobile and desktop Chromium and WebKit. The performance test checks the compressed asset budget of 100 KiB and a 100 ms p95 target for search and checking off items with 1,000 products, 100 open items and delayed writes. Run it separately with `npm run test:perf -- --no-deps`. Measurements depend on the machine.
 
-```bash
-npm run check
-npm test
-```
-
-## Docker
-
-Grocio uses a multi-stage Docker build:
-
-- Node builds the static Vite app.
-- `nginx-unprivileged` serves the built files on port `8080`.
-
-### Local image build
-
-```bash
-npm run docker:build
-PORT=8080 npm run docker:run
-```
-
-Then open [http://localhost:8080](http://localhost:8080).
-
-### Docker Compose
-
-The repository includes a ready-to-run `compose.yaml`.
-
-Default port mapping:
-
-```bash
-PORT=8080 docker compose up --build -d
-```
-
-The compose setup:
-
-- builds the local `Dockerfile`
-- exposes `${PORT:-8080}:8080`
-- uses `restart: unless-stopped`
-
-### Docker run
-
-```bash
-docker build -t grocio:local .
-docker run --rm -p 8080:8080 grocio:local
-```
-
-## Reverse proxy and subpath setup
-
-The production build uses relative asset paths so the same image can work both:
-
-- at the site root like `https://grocio.example.com/`
-- behind a subpath like `https://example.com/grocio/`
-
-For subpath deployments, the recommended setup is prefix stripping in the reverse proxy.
-
-Example idea:
-
-- public URL: `/grocio/`
-- proxy forwards `/grocio/*` to the Grocio container root `/`
-
-TLS should be handled outside the container by your reverse proxy or host.
-
-## Published image
-
-The intended registry path is:
-
-```text
-ghcr.io/ranitzky/grocio
-```
-
-The package is currently meant for private testing.
-
-- Publishing is manual through GitHub Actions.
-- Test images are tagged as `sha-<commit>`.
-- `latest` and version tags are intentionally reserved for a later public release phase.
-
-If you want to run a private GHCR image, authenticate first:
-
-```bash
-echo "$GITHUB_TOKEN" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
-docker run --rm -p 8080:8080 ghcr.io/ranitzky/grocio:sha-<commit>
-```
-
-## GitHub Actions publishing
-
-The repository includes a manual image publishing workflow that:
-
-- installs dependencies
-- runs `npm run check`
-- builds a multi-architecture image for `linux/amd64` and `linux/arm64`
-- pushes a private test image to `ghcr.io/ranitzky/grocio`
-
-You can trigger it from the GitHub Actions tab with the `Publish Docker Image` workflow.
+The manual GitHub Actions workflow builds private test images for Linux AMD64 and ARM64 at `ghcr.io/ranitzky/grocio:sha-<short-commit>` after checks. It does not publish `latest` or release tags. Keep the package private in GHCR.
 
 ## License
 
-Grocio is licensed under the `MIT` License. See `LICENSE`.
+MIT. See LICENSE.

@@ -1,7 +1,8 @@
-node_modules
-dist
-*.tsbuildinfo
-playwright-report
-test-results
-vite.config.js
-vite.config.d.ts
+node_modules/
+bin/
+data/
+grocio
+test-results/
+playwright-report/
+.DS_Store
+*.log

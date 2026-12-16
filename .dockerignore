@@ -1,7 +1,8 @@
-dist
-node_modules
-test-results
-.git
-.github
-.DS_Store
-npm-debug.log*
+*
+!go.mod
+!go.sum
+!*.go
+!catalog.json
+!web/
+!web/**
+*_test.go

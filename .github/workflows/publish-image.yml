@@ -3,19 +3,14 @@ name: Publish Docker Image
 on:
   workflow_dispatch:
 
-# Future public release switch:
-# on:
-#   push:
-#     branches:
-#       - main
-#     tags:
-#       - "v*"
-
 env:
   IMAGE_NAME: ghcr.io/ranitzky/grocio
 
 jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
   publish:
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -24,18 +19,6 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run build and lint checks
-        run: npm run check
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3

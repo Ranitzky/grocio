@@ -1,8 +1,16 @@
 services:
   grocio:
-    build:
-      context: .
     image: grocio:local
+    build: .
     ports:
-      - "${PORT:-8080}:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8070}:8070"
+    volumes:
+      - grocio-data:/data
     restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  grocio-data:

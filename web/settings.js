@@ -1,0 +1,170 @@
+import { t, lang, label, theme, preferences, units } from "./i18n.js";
+import { $, el, button, tool, icon, field, select, form, submit, show, close, back, refreshPanel, toast, report } from "./ui.js";
+import { api, state, proxy, signed, accept, online, pending, reconnect, logout, uuid, networkError } from "./sync.js";
+import { download, importer } from "./transfer.js";
+
+export function refreshLanguage(language, appearance) {
+  preferences(language, appearance);
+  window.dispatchEvent(new Event("grocio"));
+  refreshPanel();
+}
+
+function passwordForm(mode) {
+  const loggingIn = mode === "login";
+  const changing = mode === "change";
+  const reset = mode === "recover";
+  const password = el("input", { type: "password", required: true,
+    minlength: loggingIn ? 1 : 12, maxlength: 128, autocomplete: loggingIn ? "current-password" : "new-password" });
+  const current = el("input", { type: reset ? "text" : "password", required: true, autocomplete: reset ? "off" : "current-password" });
+  const confirm = el("input", { type: "password", required: true, autocomplete: "new-password" });
+  return form(async () => {
+    if (!loggingIn && password.value !== confirm.value) throw new Error("mismatch");
+    await api(mode, { password: password.value, current: changing ? current.value : "", key: reset ? current.value.trim() : "" });
+    close();
+    if (changing || reset) {
+      await reconnect();
+      account("login", "changed");
+    } else await reconnect(true);
+  }, reset && el("p", {}, t("recoverInfo")),
+  (changing || reset) && field(t(reset ? "key" : "current"), current),
+  field(t(loggingIn ? "password" : "newPassword"), password),
+  !loggingIn && el("small", {}, t("length")),
+  !loggingIn && field(t("confirm"), confirm),
+  el("p", { id: "auth-error", role: "alert" }),
+  submit(t(loggingIn ? "signIn" : mode === "setup" ? "start" : mode)));
+}
+
+export function account(mode = "login", message) {
+  if (signed()) return;
+  close();
+  const toggle = button(lang === "de" ? "English" : "Deutsch", () => {
+    refreshLanguage(lang === "de" ? "en" : "de", theme);
+    account(mode, message);
+  }, "simple");
+  $("actions").replaceChildren(toggle);
+  const blocked = ["proxy", "https", "offline", "storage"].includes(message);
+  const box = el("section", { class: "account" },
+    el("img", { class: "art", src: "/groceries.svg", alt: "" }),
+    el("h1", {}, t(blocked ? message : mode)));
+  if (blocked) box.append(button(t("retry"), () => location.reload(), "primary"));
+  else {
+    if (mode === "setup" || mode === "login") box.append(el("p", {}, t(mode === "setup" ? "setupInfo" : "access")));
+    box.append(passwordForm(mode));
+    if (mode !== "setup") box.append(button(t(mode === "login" ? "forgot" : "signIn"),
+      () => account(mode === "login" ? "recover" : "login"), "simple"));
+  }
+  $("auth").hidden = false;
+  $("auth").replaceChildren(box);
+  if (message && !blocked && message !== "login") $("auth-error").textContent = t(message);
+}
+
+export async function saveCatalog(base, categories, products) {
+  if (!online()) throw new Error("onlineOnly");
+  try {
+    await accept(await api("catalog", { rev: base.rev, categories, products }));
+  } catch (error) {
+    if (error.state) await accept(error.state);
+    networkError(error);
+    throw error;
+  }
+}
+
+const menu = (name, image, action, suffix) => button(icon(image), action, "menu", el("span", {}, t(name)), suffix, icon("next"));
+const requireOnline = () => { if (!online()) throw new Error("onlineOnly"); };
+
+export function settings() {
+  const appearance = select(["system", "light", "dark"], theme, value => refreshLanguage(lang, value));
+  const language = select([["en", "English"], ["de", "Deutsch"]], lang, value => refreshLanguage(value, theme));
+  const list = state();
+  return [t("settings"),
+    el("div", { class: "pair" }, field(t("language"), language), field(t("theme"), appearance)),
+    el("h3", {}, t("catalog")),
+    el("section", { class: "stack" },
+      menu("products", "basket", () => show(products), list.products.length),
+      menu("categories", "leaf", () => show(categories), list.categories.length)),
+    el("h3", {}, t("data")),
+    el("section", { class: "stack" }, menu("export", "export", () => download()), menu("import", "import", () => {
+      requireOnline(); show(importer);
+    })),
+    el("h3", {}, t("household")),
+    el("section", { class: "stack" },
+      !proxy() && menu("change", "change", () => { requireOnline(); show(() => [t("change"), passwordForm("change")]); }),
+      menu(proxy() ? "clear" : "logout", "logout", async () => {
+        if (pending() && !window.confirm(t("discard"))) return;
+        const external = proxy();
+        await logout();
+        account("login", external ? "proxy" : "");
+      }))];
+}
+
+function products() {
+  const filter = el("input", { type: "search", placeholder: t("filter"), "aria-label": t("filter") });
+  const stack = el("section", { class: "stack" });
+  const refresh = () => {
+    const query = filter.value.trim().toLowerCase();
+    const matches = state().products.filter(p => (p.name + " " + (p.de || "")).toLowerCase().includes(query));
+    stack.replaceChildren(...matches.sort((a,b) => label(a).localeCompare(label(b), lang)).map(p =>
+      button(el("span", {}, label(p)), () => openProduct(p), "menu", p.hidden && t("hidden"), t(p.unit), icon("edit"))));
+  };
+  filter.addEventListener("input", refresh);
+  refresh();
+  return [t("products"), filter, button(t("newProduct"), () => openProduct(), "secondary", icon("add")), stack];
+}
+
+function categories() {
+  const base = state();
+  const reorder = async (index, delta) => {
+    const cats = base.categories.slice();
+    cats.splice(index + delta, 0, ...cats.splice(index, 1));
+    await saveCatalog(base, cats, base.products);
+    refreshPanel();
+  };
+  return [t("categories"), button(t("newCategory"), () => openCategory(), "secondary", icon("add")),
+    el("section", { class: "stack" }, base.categories.map((cat, i) =>
+      el("div", { class: "category-setting" },
+        button(badge(cat), () => openCategory(cat), "menu", el("span", {}, label(cat)), cat.hidden && t("hidden")),
+        i > 0 && tool("up", () => reorder(i, -1), t("up") + " · " + label(cat)),
+        i < base.categories.length - 1 && tool("down", () => reorder(i, 1), t("down") + " · " + label(cat)))))];
+}
+
+export const badge = cat => el("span", { class: "badge " + cat.color }, icon(cat.icon));
+
+const openProduct = p => { requireOnline(); show(() => editor("product", p)); };
+const openCategory = c => { requireOnline(); show(() => editor("category", c)); };
+
+export function saveFreeText(item) {
+  requireOnline();
+  show(() => editor("product", null, item), true);
+}
+
+function editor(type, original, free) {
+  const base = state();
+  const product = type === "product";
+  const name = el("input", { value: label(original) || free?.text || "", maxlength: 120, required: true });
+  const hidden = el("input", { type: "checkbox", checked: original?.hidden });
+  const category = select(base.categories.map(c => [c.id, label(c)]), original?.category);
+  const unit = select(units, original?.unit || free?.unit);
+  const color = select(["sage","peach","sky","honey","lilac","teal"], original?.color);
+  const symbol = select(["basket","leaf","apple","bread","milk","jar","home"], original?.icon);
+  const title = original ? t(type) : t(product ? "newProduct" : "newCategory");
+  return [title, form(async () => {
+    const entry = { ...original, id: original?.id || uuid(), hidden: hidden.checked };
+    if (!name.value.trim()) throw new Error("invalid");
+    if (name.value.trim() !== label(original)) {
+      entry.name = name.value.trim();
+      delete entry.de;
+    }
+    const replace = rows => original ? rows.map(row => row.id === entry.id ? entry : row) : [...rows, entry];
+    if (product) {
+      Object.assign(entry, { category: category.value, unit: unit.value });
+      await saveCatalog(base, base.categories, replace(base.products));
+    } else {
+      Object.assign(entry, { color: color.value, icon: symbol.value });
+      await saveCatalog(base, replace(base.categories), base.products);
+    }
+    back();
+  }, field(t("name"), name),
+  product ? field(t("category"), category) : field(t("color"), color),
+  product ? field(t("standard"), unit) : field(t("icon"), symbol),
+  el("label", { class: "check" }, hidden, t("hide")), submit(t("save")))];
+}
