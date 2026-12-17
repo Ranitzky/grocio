@@ -18,10 +18,11 @@ import (
 var seed []byte
 
 type Label struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	DE     string `json:"de,omitempty"`
-	Hidden bool   `json:"hidden,omitempty"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Builtin  string `json:"builtin,omitempty"`
+	LegacyDE string `json:"de,omitempty"`
+	Hidden   bool   `json:"hidden,omitempty"`
 }
 type Category struct {
 	Label
@@ -69,7 +70,13 @@ func validText(s string) bool {
 	return s != "" && strings.TrimSpace(s) == s && utf8.RuneCountInString(s) <= 120 && strings.IndexFunc(s, unicode.IsControl) < 0
 }
 func (l Label) valid() bool {
-	return identifier.MatchString(l.ID) && validText(l.Name) && (l.DE == "" || validText(l.DE))
+	if !identifier.MatchString(l.ID) || !validText(l.Name) {
+		return false
+	}
+	if l.Builtin != "" {
+		return l.LegacyDE == "" && locales["en"].Catalog[l.Builtin] == l.Name
+	}
+	return l.LegacyDE == "" || validText(l.LegacyDE)
 }
 func (i Item) valid() bool {
 	if !identifier.MatchString(i.ID) || !slices.Contains(units, i.Unit) || i.Amount <= 0 || i.Amount > 999999 || (i.Stamp != "" && !identifier.MatchString(i.Stamp)) {
@@ -175,7 +182,12 @@ func (s State) apply(op Operation) (Household, error) {
 
 func initialState() State {
 	s := State{Rev: 1, Epoch: token()}
-	if err := json.Unmarshal(seed, &s.Household); err != nil || !s.valid() {
+	if err := json.Unmarshal(seed, &s.Household); err != nil {
+		panic(err)
+	}
+	s.Items = []Item{}
+	s.eachLabel((*Label).useBuiltin)
+	if !s.valid() {
 		panic("invalid built-in catalog")
 	}
 	return s

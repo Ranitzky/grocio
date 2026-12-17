@@ -1,301 +1,48 @@
 {
   "categories": [
-    {
-      "id": "vegetables",
-      "name": "Vegetables",
-      "de": "Gemüse",
-      "icon": "leaf",
-      "color": "sage"
-    },
-    {
-      "id": "fruit",
-      "name": "Fruit",
-      "de": "Obst",
-      "icon": "apple",
-      "color": "peach"
-    },
-    {
-      "id": "dairy",
-      "name": "Dairy",
-      "de": "Milchprodukte",
-      "icon": "milk",
-      "color": "sky"
-    },
-    {
-      "id": "bakery",
-      "name": "Bakery",
-      "de": "Backwaren",
-      "icon": "bread",
-      "color": "honey"
-    },
-    {
-      "id": "pantry",
-      "name": "Pantry",
-      "de": "Vorrat",
-      "icon": "jar",
-      "color": "lilac"
-    },
-    {
-      "id": "household",
-      "name": "Household",
-      "de": "Haushalt",
-      "icon": "home",
-      "color": "teal"
-    }
+    {"id": "vegetables", "icon": "leaf", "color": "sage"},
+    {"id": "fruit", "icon": "apple", "color": "peach"},
+    {"id": "dairy", "icon": "milk", "color": "sky"},
+    {"id": "bakery", "icon": "bread", "color": "honey"},
+    {"id": "pantry", "icon": "jar", "color": "lilac"},
+    {"id": "household", "icon": "home", "color": "teal"}
   ],
   "products": [
-    {
-      "id": "apfel",
-      "name": "Apple",
-      "de": "Apfel",
-      "category": "fruit",
-      "unit": "pc"
-    },
-    {
-      "id": "banane",
-      "name": "Banana",
-      "de": "Banane",
-      "category": "fruit",
-      "unit": "pc"
-    },
-    {
-      "id": "zitrone",
-      "name": "Lemon",
-      "de": "Zitrone",
-      "category": "fruit",
-      "unit": "pc"
-    },
-    {
-      "id": "erdbeeren",
-      "name": "Strawberries",
-      "de": "Erdbeeren",
-      "category": "fruit",
-      "unit": "pack"
-    },
-    {
-      "id": "trauben",
-      "name": "Grapes",
-      "de": "Trauben",
-      "category": "fruit",
-      "unit": "pack"
-    },
-    {
-      "id": "orange",
-      "name": "Orange",
-      "de": "Orange",
-      "category": "fruit",
-      "unit": "pc"
-    },
-    {
-      "id": "brokkoli",
-      "name": "Broccoli",
-      "de": "Brokkoli",
-      "category": "vegetables",
-      "unit": "pc"
-    },
-    {
-      "id": "karotte",
-      "name": "Carrot",
-      "de": "Karotte",
-      "category": "vegetables",
-      "unit": "pc"
-    },
-    {
-      "id": "gurke",
-      "name": "Cucumber",
-      "de": "Gurke",
-      "category": "vegetables",
-      "unit": "pc"
-    },
-    {
-      "id": "tomate",
-      "name": "Tomato",
-      "de": "Tomate",
-      "category": "vegetables",
-      "unit": "pc"
-    },
-    {
-      "id": "paprika",
-      "name": "Bell pepper",
-      "de": "Paprika",
-      "category": "vegetables",
-      "unit": "pc"
-    },
-    {
-      "id": "salat",
-      "name": "Lettuce",
-      "de": "Salat",
-      "category": "vegetables",
-      "unit": "pc"
-    },
-    {
-      "id": "kartoffel",
-      "name": "Potato",
-      "de": "Kartoffel",
-      "category": "vegetables",
-      "unit": "kg"
-    },
-    {
-      "id": "zwiebel",
-      "name": "Onion",
-      "de": "Zwiebel",
-      "category": "vegetables",
-      "unit": "kg"
-    },
-    {
-      "id": "champignons",
-      "name": "Mushrooms",
-      "de": "Champignons",
-      "category": "vegetables",
-      "unit": "pack"
-    },
-    {
-      "id": "milch",
-      "name": "Milk",
-      "de": "Milch",
-      "category": "dairy",
-      "unit": "l"
-    },
-    {
-      "id": "eier",
-      "name": "Eggs",
-      "de": "Eier",
-      "category": "dairy",
-      "unit": "pc"
-    },
-    {
-      "id": "joghurt",
-      "name": "Yogurt",
-      "de": "Joghurt",
-      "category": "dairy",
-      "unit": "pack"
-    },
-    {
-      "id": "kaese",
-      "name": "Cheese",
-      "de": "Käse",
-      "category": "dairy",
-      "unit": "pack"
-    },
-    {
-      "id": "butter",
-      "name": "Butter",
-      "de": "Butter",
-      "category": "dairy",
-      "unit": "pack"
-    },
-    {
-      "id": "quark",
-      "name": "Quark",
-      "de": "Quark",
-      "category": "dairy",
-      "unit": "pack"
-    },
-    {
-      "id": "brot",
-      "name": "Bread",
-      "de": "Brot",
-      "category": "bakery",
-      "unit": "pc"
-    },
-    {
-      "id": "broetchen",
-      "name": "Bread rolls",
-      "de": "Brötchen",
-      "category": "bakery",
-      "unit": "pc"
-    },
-    {
-      "id": "toast",
-      "name": "Toast",
-      "de": "Toast",
-      "category": "bakery",
-      "unit": "pack"
-    },
-    {
-      "id": "croissant",
-      "name": "Croissant",
-      "de": "Croissant",
-      "category": "bakery",
-      "unit": "pc"
-    },
-    {
-      "id": "nudeln",
-      "name": "Pasta",
-      "de": "Nudeln",
-      "category": "pantry",
-      "unit": "pack"
-    },
-    {
-      "id": "reis",
-      "name": "Rice",
-      "de": "Reis",
-      "category": "pantry",
-      "unit": "kg"
-    },
-    {
-      "id": "passata",
-      "name": "Passata",
-      "de": "Passata",
-      "category": "pantry",
-      "unit": "pack"
-    },
-    {
-      "id": "olivenoel",
-      "name": "Olive oil",
-      "de": "Olivenöl",
-      "category": "pantry",
-      "unit": "l"
-    },
-    {
-      "id": "kaffee",
-      "name": "Coffee",
-      "de": "Kaffee",
-      "category": "pantry",
-      "unit": "pack"
-    },
-    {
-      "id": "muesli",
-      "name": "Muesli",
-      "de": "Müsli",
-      "category": "pantry",
-      "unit": "pack"
-    },
-    {
-      "id": "toilettenpapier",
-      "name": "Toilet paper",
-      "de": "Toilettenpapier",
-      "category": "household",
-      "unit": "pack"
-    },
-    {
-      "id": "kuechenrolle",
-      "name": "Paper towels",
-      "de": "Küchenrolle",
-      "category": "household",
-      "unit": "pack"
-    },
-    {
-      "id": "spuelmittel",
-      "name": "Dish soap",
-      "de": "Spülmittel",
-      "category": "household",
-      "unit": "pack"
-    },
-    {
-      "id": "waschmittel",
-      "name": "Laundry detergent",
-      "de": "Waschmittel",
-      "category": "household",
-      "unit": "pack"
-    },
-    {
-      "id": "muellbeutel",
-      "name": "Trash bags",
-      "de": "Müllbeutel",
-      "category": "household",
-      "unit": "pack"
-    }
-  ],
-  "items": []
+    {"id": "apfel", "category": "fruit", "unit": "pc"},
+    {"id": "banane", "category": "fruit", "unit": "pc"},
+    {"id": "zitrone", "category": "fruit", "unit": "pc"},
+    {"id": "erdbeeren", "category": "fruit", "unit": "pack"},
+    {"id": "trauben", "category": "fruit", "unit": "pack"},
+    {"id": "orange", "category": "fruit", "unit": "pc"},
+    {"id": "brokkoli", "category": "vegetables", "unit": "pc"},
+    {"id": "karotte", "category": "vegetables", "unit": "pc"},
+    {"id": "gurke", "category": "vegetables", "unit": "pc"},
+    {"id": "tomate", "category": "vegetables", "unit": "pc"},
+    {"id": "paprika", "category": "vegetables", "unit": "pc"},
+    {"id": "salat", "category": "vegetables", "unit": "pc"},
+    {"id": "kartoffel", "category": "vegetables", "unit": "kg"},
+    {"id": "zwiebel", "category": "vegetables", "unit": "kg"},
+    {"id": "champignons", "category": "vegetables", "unit": "pack"},
+    {"id": "milch", "category": "dairy", "unit": "l"},
+    {"id": "eier", "category": "dairy", "unit": "pc"},
+    {"id": "joghurt", "category": "dairy", "unit": "pack"},
+    {"id": "kaese", "category": "dairy", "unit": "pack"},
+    {"id": "butter", "category": "dairy", "unit": "pack"},
+    {"id": "quark", "category": "dairy", "unit": "pack"},
+    {"id": "brot", "category": "bakery", "unit": "pc"},
+    {"id": "broetchen", "category": "bakery", "unit": "pc"},
+    {"id": "toast", "category": "bakery", "unit": "pack"},
+    {"id": "croissant", "category": "bakery", "unit": "pc"},
+    {"id": "nudeln", "category": "pantry", "unit": "pack"},
+    {"id": "reis", "category": "pantry", "unit": "kg"},
+    {"id": "passata", "category": "pantry", "unit": "pack"},
+    {"id": "olivenoel", "category": "pantry", "unit": "l"},
+    {"id": "kaffee", "category": "pantry", "unit": "pack"},
+    {"id": "muesli", "category": "pantry", "unit": "pack"},
+    {"id": "toilettenpapier", "category": "household", "unit": "pack"},
+    {"id": "kuechenrolle", "category": "household", "unit": "pack"},
+    {"id": "spuelmittel", "category": "household", "unit": "pack"},
+    {"id": "waschmittel", "category": "household", "unit": "pack"},
+    {"id": "muellbeutel", "category": "household", "unit": "pack"}
+  ]
 }

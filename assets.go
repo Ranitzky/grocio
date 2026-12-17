@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"mime"
 	"net/http"
@@ -21,13 +22,21 @@ func assets() http.Handler {
 	files, _ := web.ReadDir("web")
 	hash := sha256.New()
 	data := make(map[string][]byte)
-	for _, file := range files {
-		name := file.Name()
-		content, _ := web.ReadFile("web/" + name)
+	add := func(name string, content []byte) {
 		fmt.Fprintf(hash, "%s:%d:", name, len(content))
 		hash.Write(content)
 		data["/"+name] = content
 	}
+	for _, file := range files {
+		if file.IsDir() {
+			continue
+		}
+		content, _ := web.ReadFile("web/" + file.Name())
+		add(file.Name(), content)
+	}
+	// All languages are searchable offline. Ship them as one cacheable module.
+	bundle, _ := json.Marshal(locales)
+	add("locales.js", append([]byte("export default "), bundle...))
 	version := fmt.Appendf(nil, "%x", hash.Sum(nil))
 	data["/sw.js"] = bytes.ReplaceAll(data["/sw.js"], []byte("__HASH__"), version)
 	compressed := make(map[string][]byte)

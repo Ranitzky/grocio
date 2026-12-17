@@ -33,10 +33,10 @@ For optional proxy authentication, explicitly set `GROCIO_AUTH=proxy` and set `G
 ## Shopping
 
 - Start with an empty list, six categories and 36 products. The previous browser-only data is left untouched. There is no automatic migration.
-- Search in English or German. Tap a suggestion to add one default unit. Press Enter to add an exact match or a free-text item. A free-text item can later be saved to the catalog.
+- Search in any bundled language, regardless of the display language. Tap a suggestion to add one default unit. Press Enter to add an exact match or a free-text item. A free-text item can later be saved to the catalog.
 - Tap an item to check it off. Undo is available for six seconds, most recent first. Tap its quantity to edit or remove it. Pieces and packs are whole numbers. Weights and volumes accept up to three decimal places. Different units remain separate.
 - Reorder categories in Settings to match the store. Hidden products and categories are excluded from suggestions. Existing open items remain on the list.
-- English is the default. Choose German or English and a system, light or dark appearance per browser. The translation table lives in `web/i18n.js`. User-defined names are shared verbatim.
+- English is the default. Choose German or English and a system, light or dark appearance per browser. New and renamed entries keep their names in every language.
 
 ### Offline and live updates
 
@@ -66,6 +66,16 @@ GROCIO_LOCAL=1 go run .
 ```
 
 Open [localhost:8070](http://localhost:8070). The default data directory outside Docker is `./data`. Override it with `GROCIO_DATA`. Restart after changing embedded assets. Close existing tabs to activate a newly installed service worker.
+
+### Languages and the starter catalog
+
+`catalog.json` defines the initial order, category icons and colors, product categories and default units. Keep IDs stable and unique across categories and products. They link existing shopping lists to the translated names.
+
+To add a language, copy `web/locales/en.json` to `web/locales/<language-tag>.json` (for example, `fr.json`). Set `name` to the language's native name. Translate the values in `messages` and `catalog`, keeping the keys unchanged. Run `go test ./...` to check coverage and rebuild Grocio. The server discovers the files and bundles them into a single offline module. Language selection, search and import matching use the same translations.
+
+New languages also apply to built-in entries in existing households. Changing the starter catalog only affects newly created households. Backups keep the `grocio/1` format.
+
+### Checks
 
 ```sh
 go test ./...

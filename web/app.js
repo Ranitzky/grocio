@@ -1,4 +1,4 @@
-import { t, lang, label, quantity, units } from "./i18n.js";
+import { t, lang, label, quantity, units, formatAmount, normalize, searchTerms } from "./i18n.js";
 import { $, el, button, tool, field, select, form, submit, show, close, toast, report, icon, attempt } from "./ui.js";
 import { init, signed, state, pending, online, reconnect, items, key, byKey, edit, rowKey,
   round, uuid, conflicts, conflictGroups, resolveGroup } from "./sync.js";
@@ -22,10 +22,11 @@ function indexCatalog() {
   indexed = base.products;
   catalog = new Map(base.products.map(p => [p.id, p]));
   const hidden = new Set(base.categories.filter(c => c.hidden).map(c => c.id));
-  visible = base.products.filter(p => !p.hidden && !hidden.has(p.category));
+  visible = base.products.filter(p => !p.hidden && !hidden.has(p.category))
+    .map(product => ({ product, terms: searchTerms(product) }));
 }
 function amountField(value) {
-  return el("input", { inputmode: "decimal", required: true, maxlength: 10, value: String(value).replace(".", lang === "de" ? "," : ".") });
+  return el("input", { inputmode: "decimal", required: true, maxlength: 10, value: formatAmount(value) });
 }
 function readAmount(input, unit, zero = false) {
   const text = input.value.trim().replace(",", ".");
@@ -116,7 +117,7 @@ function resolveDialog() {
     const choices = [...new Set([local, shared, difference, 0])];
     fields.push(el("h3", {}, title), el("p", {}, t("local") + " · " + value(local) + " / " + t("server") + " · " + value(shared)),
       field(t("remaining") + " (" + t(row.unit) + ")", input), el("div", { class: "chips" },
-        choices.map(v => button(value(v), () => { input.value = String(v); }, "secondary"))));
+        choices.map(v => button(value(v), () => { input.value = formatAmount(v); }, "secondary"))));
     decisions.push(() => {
       const amount = readAmount(input, row.unit, true);
       if (amount === shared) return null;
@@ -249,18 +250,19 @@ function render() {
   }
 }
 
-function normalize(text) { return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, ""); }
-function matches(p, term) { return [normalize(p.name), normalize(p.de || "")].some(v => v === term); }
+function exactMatch(term) {
+  return visible.find(entry => entry.terms.includes(term))?.product;
+}
+
 function suggestions() {
   if (!searching || !signed()) return;
   const raw = query.value.trim();
   const term = normalize(raw);
   const hits = [];
   const rest = [];
-  for (const p of visible) {
-    const names = [normalize(p.name), normalize(p.de || "")];
-    if (names.some(n => n.startsWith(term))) hits.push(p);
-    else if (names.some(n => n.includes(term))) rest.push(p);
+  for (const { product, terms } of visible) {
+    if (terms.some(n => n.startsWith(term))) hits.push(product);
+    else if (terms.some(n => n.includes(term))) rest.push(product);
   }
   const results = [...hits, ...rest].slice(0, 8);
   const rows = items();
@@ -270,7 +272,7 @@ function suggestions() {
     return button(badge(cat), () => add(p), "option", el("span", {}, label(p)),
       el("small", {}, existing ? quantity(existing) : t(p.unit)), icon("add"));
   });
-  if (raw && !visible.some(p => matches(p, term))) options.push(button(icon("add"), () => add(null, raw), "option free", t("add") + " “" + raw + "”"));
+  if (raw && !exactMatch(term)) options.push(button(icon("add"), () => add(null, raw), "option free", t("add") + " “" + raw + "”"));
   picker.replaceChildren(el("div", { class: "pick-head" }, el("h3", {}, t(raw ? "suggestions" : "quick")), tool("close", hidePicker)), ...options);
   picker.hidden = false;
 }
@@ -306,7 +308,7 @@ $("searchbar").addEventListener("submit", event => {
   event.preventDefault();
   const value = query.value.trim();
   if (!value) return query.focus();
-  attempt(() => add(visible.find(p => matches(p, normalize(value))), value));
+  attempt(() => add(exactMatch(normalize(value)), value));
 });
 $("review").onclick = () => show(resolveDialog);
 window.addEventListener("grocio", render);

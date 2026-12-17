@@ -73,6 +73,17 @@ func (a *app) initialize() error {
 	if err = json.Unmarshal(b, &a.state); err != nil {
 		return err
 	}
+	a.state.eachLabel(func(l *Label) {
+		l.restoreBuiltin()
+		if l.Builtin != "" {
+			// A removed starter entry must not make an existing household unreadable.
+			if name := locales["en"].Catalog[l.Builtin]; name != "" {
+				l.Name = name
+			} else {
+				l.Builtin = ""
+			}
+		}
+	})
 	if !a.state.valid() || a.state.Epoch == "" {
 		return errors.New("invalid household")
 	}

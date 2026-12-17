@@ -57,6 +57,39 @@ test("language and appearance persist, catalog follows the store order", async (
   await expect(row(page, "Eis")).toBeVisible();
 });
 
+test("offline language changes translate built-ins and preserve renamed catalog entries", async ({ page, server }) => {
+  await setup(page, server);
+  await add(page, "Kase");
+  await add(page, "Bread");
+  await expect(row(page, "Cheese")).toBeVisible();
+  await btn(page, "Settings").click();
+  await btn(page, "Products 36").click();
+  await page.getByLabel("Find a product").fill("käse");
+  await btn(page, "Cheese pack").click();
+  await page.getByLabel("Name", { exact: true }).fill("Gouda");
+  await btn(page, "Save").click();
+  await expect(btn(page, "Gouda pack")).toBeVisible();
+  await btn(page, "Close").click();
+
+  await page.context().setOffline(true);
+  await page.reload();
+  await btn(page, "Settings").click();
+  await page.getByLabel("Language").selectOption("de");
+  await btn(page, "Schließen").click();
+  await expect(row(page, "Brot")).toBeVisible();
+  await expect(row(page, "Gouda")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".group-name", { hasText: "Milchprodukte" })).toBeVisible();
+  const query = page.getByPlaceholder("Was brauchst du?");
+  await query.fill("Cheese");
+  await expect(page.locator(".option.free")).toHaveCount(1);
+  await expect(page.locator(".option", { hasText: "Gouda" })).toHaveCount(0);
+  await query.fill("Bread");
+  await expect(page.locator(".option.free")).toHaveCount(0);
+  await query.press("Enter");
+  await expect(btn(page, "Artikel bearbeiten · Brot · 2 Stk.")).toBeVisible();
+});
+
 test("live shopping, offline restart, row-specific conflict and recovery", async ({ page, browser, server }) => {
   await setup(page, server);
   const peer = await otherPhone(browser, server);
