@@ -20,7 +20,7 @@ type app struct {
 	state       State
 	changed     chan struct{}
 	authChanged chan struct{}
-	local       bool
+	localHTTP   bool
 	proxySecret string
 	attempts    []time.Time
 }

@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -160,9 +161,21 @@ type output struct {
 
 func (o *output) Header() http.Header    { return o.header }
 func (o *output) WriteHeader(status int) { o.status = status }
+
+func secureRequest(r *http.Request) bool {
+	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+}
+
+func loopbackHost(host string) bool {
+	if name, _, err := net.SplitHostPort(host); err == nil {
+		host = name
+	}
+	return strings.EqualFold(host, "localhost") || net.ParseIP(strings.Trim(host, "[]")).IsLoopback()
+}
+
 func (a *app) api(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if !a.local && r.TLS == nil && r.Header.Get("X-Forwarded-Proto") != "https" {
+	if !secureRequest(r) && !(a.localHTTP && loopbackHost(r.Host)) {
 		fail(w, 403, "https")
 		return
 	}
@@ -260,10 +273,12 @@ func main() {
 		port = "8070"
 	}
 	addr := ":" + port
-	a.local = os.Getenv("GROCIO_LOCAL") == "1"
-	if a.local {
+	local := os.Getenv("GROCIO_LOCAL") == "1"
+	if local {
 		addr = "127.0.0.1" + addr
 	}
+	// Docker forwards the loopback-bound host port to the container's network interface.
+	a.localHTTP = local || net.ParseIP(os.Getenv("GROCIO_PUBLISHED_ADDRESS")).IsLoopback()
 	srv := &http.Server{Addr: addr, Handler: a.handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {

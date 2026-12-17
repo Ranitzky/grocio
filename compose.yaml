@@ -4,6 +4,8 @@ services:
     build: .
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8070}:8070"
+    environment:
+      GROCIO_PUBLISHED_ADDRESS: "${BIND_ADDRESS:-127.0.0.1}"
     volumes:
       - grocio-data:/data
     restart: unless-stopped
