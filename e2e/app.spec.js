@@ -5,7 +5,7 @@ test("empty household, instant suggestions, decimals, free text and undo", async
   await setup(page, server);
   await expect(page.getByText("Your list is empty")).toBeVisible();
   await page.locator("#query").fill("Milch");
-  await page.locator(".option", { hasText: "Milk" }).click();
+  await page.locator(".option").filter({ has: page.getByText("Milk", { exact: true }) }).click();
   await expect(page.locator("#query")).toBeFocused();
   await page.locator("#query").press("Escape");
   await btn(page, "Edit item · Milk · 1 l").click();
@@ -34,36 +34,38 @@ test("language and appearance persist, catalog follows the store order", async (
   await btn(page, "Settings").click();
   await page.getByLabel("Language").selectOption("de");
   await page.getByLabel("Farbschema").selectOption("dark");
-  await btn(page, "Kategorien 6").click();
+  await btn(page, /^Kategorien \d+$/).click();
   await btn(page, "Nach oben · Obst").click();
   await expect(page.locator(".category-setting").first()).toContainText("Obst");
   await btn(page, "Neue Kategorie").click();
-  await page.getByLabel("Name", { exact: true }).fill("Tiefkühl");
+  await page.getByLabel("Name", { exact: true }).fill("Wochenmarkt");
   await btn(page, "Speichern").click();
-  await expect(page.locator(".category-setting").last()).toContainText("Tiefkühl");
+  await expect(page.locator(".category-setting").last()).toContainText("Wochenmarkt");
   await page.keyboard.press("Escape");
-  await btn(page, "Produkte 36").click();
+  await btn(page, /^Produkte \d+$/).click();
   await btn(page, "Neues Produkt").click();
-  await page.getByLabel("Name", { exact: true }).fill("Eis");
-  await page.getByRole("combobox", { name: "Kategorie", exact: true }).selectOption({ label: "Tiefkühl" });
+  await page.getByLabel("Name", { exact: true }).fill("Hofgemüse");
+  await page.getByRole("combobox", { name: "Kategorie", exact: true }).selectOption({ label: "Wochenmarkt" });
   await btn(page, "Speichern").click();
-  await expect(page.locator(".menu", { hasText: "Eis" }).first()).toBeVisible();
+  await expect(page.locator(".menu", { hasText: "Hofgemüse" })).toBeVisible();
   await btn(page, "Schließen").click();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
   await expect(row(page, "Milch")).toBeVisible();
-  await page.getByPlaceholder("Was brauchst du?").fill("Eis");
-  await page.locator(".option", { hasText: "Eis" }).first().click();
-  await expect(row(page, "Eis")).toBeVisible();
+  await page.getByPlaceholder("Was brauchst du?").fill("Hofgemüse");
+  await page.locator(".option", { hasText: "Hofgemüse" }).click();
+  await expect(row(page, "Hofgemüse")).toBeVisible();
 });
 
 test("offline language changes translate built-ins and preserve renamed catalog entries", async ({ page, server }) => {
   await setup(page, server);
   await add(page, "Kase");
   await add(page, "Bread");
+  await add(page, "Zahnpasta");
   await expect(row(page, "Cheese")).toBeVisible();
+  await expect(btn(page, "Edit item · Toothpaste · 1 pc")).toBeVisible();
   await btn(page, "Settings").click();
-  await btn(page, "Products 36").click();
+  await btn(page, /^Products \d+$/).click();
   await page.getByLabel("Find a product").fill("käse");
   await btn(page, "Cheese pack").click();
   await page.getByLabel("Name", { exact: true }).fill("Gouda");
@@ -78,6 +80,7 @@ test("offline language changes translate built-ins and preserve renamed catalog 
   await btn(page, "Schließen").click();
   await expect(row(page, "Brot")).toBeVisible();
   await expect(row(page, "Gouda")).toBeVisible();
+  await expect(row(page, "Zahnpasta")).toBeVisible();
   await page.reload();
   await expect(page.locator(".group-name", { hasText: "Milchprodukte" })).toBeVisible();
   const query = page.getByPlaceholder("Was brauchst du?");
@@ -88,6 +91,10 @@ test("offline language changes translate built-ins and preserve renamed catalog 
   await expect(page.locator(".option.free")).toHaveCount(0);
   await query.press("Enter");
   await expect(btn(page, "Artikel bearbeiten · Brot · 2 Stk.")).toBeVisible();
+  await query.fill("Toothpaste");
+  await page.locator(".option", { hasText: "Zahnpasta" }).click();
+  await expect(page.locator(".group-name", { hasText: "Körperpflege" })).toBeVisible();
+  await expect(btn(page, "Artikel bearbeiten · Zahnpasta · 2 Stk.")).toBeVisible();
 });
 
 test("live shopping, offline restart, row-specific conflict and recovery", async ({ page, browser, server }) => {
@@ -229,7 +236,7 @@ test("hiding a catalog item preserves the shopping row, undo expires after six s
   await setup(page, server);
   await add(page, "Coffee");
   await btn(page, "Settings").click();
-  await btn(page, "Products 36").click();
+  await btn(page, /^Products \d+$/).click();
   await btn(page, "Coffee pack").click();
   await page.getByLabel("Hide from suggestions").check();
   await btn(page, "Save").click();

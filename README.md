@@ -32,7 +32,7 @@ For optional proxy authentication, explicitly set `GROCIO_AUTH=proxy` and set `G
 
 ## Shopping
 
-- Start with an empty list, six categories and 36 products. The previous browser-only data is left untouched. There is no automatic migration.
+- New households start with an empty list and 187 products across 13 categories, including groceries, drinks, frozen food, household supplies, personal care, baby supplies and pet supplies. The previous browser-only data is left untouched. There is no automatic migration.
 - Search in any bundled language, regardless of the display language. Tap a suggestion to add one default unit. Press Enter to add an exact match or a free-text item. A free-text item can later be saved to the catalog.
 - Tap an item to check it off. Undo is available for six seconds, most recent first. Tap its quantity to edit or remove it. Pieces and packs are whole numbers. Weights and volumes accept up to three decimal places. Different units remain separate.
 - Reorder categories in Settings to match the store. Hidden products and categories are excluded from suggestions. Existing open items remain on the list.

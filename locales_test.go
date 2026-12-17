@@ -44,7 +44,7 @@ func TestLegacyCatalogRoundTrip(t *testing.T) {
 			{"id":"apfel","name":"Apple","de":"Apfel","category":"fruit","unit":"kg","hidden":true},
 			{"id":"banane","name":"Banana","category":"fruit","unit":"pc"},
 			{"id":"orange","name":"My oranges","category":"fruit","unit":"pack"},
-			{"id":"custom","name":"Pear","de":"Birne","category":"fruit","unit":"pc"}
+			{"id":"custom","name":"Conference pear","de":"Conference-Birne","category":"fruit","unit":"pc"}
 		],
 		"items": [{"id":"apfel","unit":"kg","amount":1.5}]
 	}`
