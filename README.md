@@ -16,11 +16,11 @@ The container runs as UID/GID `10001:10001`, listens on **8070** and stores its 
 
 Use a dedicated domain or subdomain at the root path. Terminate HTTPS at the reverse proxy. Preserve the Host header, overwrite `X-Forwarded-Proto` with `https` and disable buffering for `/api/events`. Support long-lived SSE requests with timeouts above 20 seconds. Do not cache API responses. The health endpoint is `GET /health`.
 
-**Complete setup before allowing public access.** The first visitor who successfully submits the setup form sets the shared password. Initially restrict access to yourself at the reverse proxy. Choose a unique password of at least 12 characters. No setup token or password environment variable is required.
+**Complete setup before allowing public access.** The first visitor who completes setup either sets a shared password (at least 12 characters) or chooses to continue without a password. Initially restrict access to yourself at the reverse proxy. No setup token or password environment variable is required.
 
 ### Access and recovery
 
-Sign in with the shared password. Sessions expire after 30 days. Changing the password in Settings requires the current password and invalidates existing sessions. To recover access, run the following command on the Docker host.
+When a password is set, sign in with the shared password. Sessions expire after 30 days. You can set, change, or remove the password in Settings. Setting or changing the password invalidates existing sessions; changing or removing it requires the current password. To recover access, run the following command on the Docker host.
 
 ```sh
 docker compose exec grocio /grocio recover

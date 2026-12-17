@@ -29,6 +29,7 @@ let session = 0;
 const notify = () => window.dispatchEvent(new Event("grocio"));
 export const state = () => record?.base;
 export const proxy = () => record?.proxy;
+export const hasPassword = () => record?.password ?? !record?.proxy;
 export const pending = () => record?.queue.length || 0;
 export const online = () => connected;
 export const signed = () => !signedOut && !!state();
@@ -81,7 +82,7 @@ function stop() {
 }
 
 export async function logout() {
-  if (!proxy()) await api("logout", {});
+  if (!proxy() && hasPassword()) await api("logout", {});
   stop();
   await update(() => undefined);
 }
@@ -95,8 +96,9 @@ export async function init() {
   });
   channel.onmessage = async event => {
     if (event.data === "logout") {
+      const error = proxy() ? "proxy" : hasPassword() ? "" : "cleared";
       stop();
-      window.dispatchEvent(new CustomEvent("account", { detail: { error: proxy() ? "proxy" : "" } }));
+      window.dispatchEvent(new CustomEvent("account", { detail: { error } }));
     }
     await update();
     if (event.data === "login") reconnect();
@@ -151,13 +153,25 @@ export async function reconnect(login = false) {
       signedOut = false;
       await update(data => ({
         base: data?.base.rev > base.rev && data.base.epoch === base.epoch ? data.base : base,
-        proxy: status.proxy, queue: data?.queue || [],
+        proxy: status.proxy, password: status.password, queue: data?.queue || [],
       }));
       if (generation !== session) return;
       if (login === true) channel.postMessage("login");
       stream?.close();
       stream = new EventSource("/api/events");
       stream.addEventListener("expired", () => networkError({ status: 401, message: "login" }));
+      stream.addEventListener("auth", async () => {
+        try {
+          const next = await api("status");
+          if (generation !== session) return;
+          if (!next.signed) {
+            stop();
+            window.dispatchEvent(new CustomEvent("account", { detail: next }));
+            return;
+          }
+          await update(data => data && ({ ...data, proxy: next.proxy, password: next.password }));
+        } catch (error) { networkError(error); }
+      });
       stream.onmessage = async event => {
         if (Number(event.data) === state()?.rev && connected) return;
         try {

@@ -27,6 +27,7 @@ const shapes = {
   basket: "M3 10h18l-2 10H5zM7 10l4-7m6 7-4-7M10 14v2m4-2v2",
   export: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5", import: "M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5",
   change: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2",
+  unlock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 7.5-2M12 15v2",
   logout: "M10 4H4v16h6m-1-8h12l-4-4m0 8 4-4",
   edit: "M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4",
   undo: "M9 4L3 10l6 6M3 10h10q7 0 7 9",
