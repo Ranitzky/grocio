@@ -1,4 +1,4 @@
-import { t, lang, label, theme, preferences, units } from "./i18n.js";
+import { t, lang, languages, label, theme, preferences, units, normalize, searchTerms } from "./i18n.js";
 import { $, el, button, tool, icon, field, select, form, submit, show, close, back, refreshPanel, toast, report } from "./ui.js";
 import { api, state, proxy, hasPassword, signed, accept, online, pending, reconnect, logout, uuid, networkError } from "./sync.js";
 import { download, importer } from "./transfer.js";
@@ -50,11 +50,19 @@ function passwordForm(mode) {
 export function account(mode = "login", message) {
   if (signed()) return;
   close();
-  const toggle = button(lang === "de" ? "English" : "Deutsch", () => {
-    refreshLanguage(lang === "de" ? "en" : "de", theme);
+  const switchLanguage = code => {
+    refreshLanguage(code, theme);
     account(mode, message);
-  }, "simple");
-  $("actions").replaceChildren(toggle);
+  };
+  const alternatives = languages.filter(([code]) => code !== lang);
+  if (alternatives.length === 1) {
+    const [[code, name]] = alternatives;
+    $("actions").replaceChildren(button(name, () => switchLanguage(code), "simple"));
+  } else {
+    const picker = select(languages, lang, switchLanguage);
+    picker.setAttribute("aria-label", t("language"));
+    $("actions").replaceChildren(picker);
+  }
   const blocked = ["proxy", "https", "offline", "storage", "cleared"].includes(message);
   const box = el("section", { class: "account" },
     el("img", { class: "art", src: "/groceries.svg", alt: "" }),
@@ -100,7 +108,7 @@ const requireOnline = () => { if (!online()) throw new Error("onlineOnly"); };
 
 export function settings() {
   const appearance = select(["system", "light", "dark"], theme, value => refreshLanguage(lang, value));
-  const language = select([["en", "English"], ["de", "Deutsch"]], lang, value => refreshLanguage(value, theme));
+  const language = select(languages, lang, value => refreshLanguage(value, theme));
   const list = state();
   return [t("settings"),
     el("div", { class: "pair" }, field(t("language"), language), field(t("theme"), appearance)),
@@ -130,8 +138,8 @@ function products() {
   const filter = el("input", { type: "search", placeholder: t("filter"), "aria-label": t("filter") });
   const stack = el("section", { class: "stack" });
   const refresh = () => {
-    const query = filter.value.trim().toLowerCase();
-    const matches = state().products.filter(p => (p.name + " " + (p.de || "")).toLowerCase().includes(query));
+    const query = normalize(filter.value.trim());
+    const matches = state().products.filter(p => searchTerms(p).some(term => term.includes(query)));
     stack.replaceChildren(...matches.sort((a,b) => label(a).localeCompare(label(b), lang)).map(p =>
       button(el("span", {}, label(p)), () => openProduct(p), "menu", p.hidden && t("hidden"), t(p.unit), icon("edit"))));
   };
@@ -177,12 +185,10 @@ function editor(type, original, free) {
   const symbol = select(["basket","leaf","apple","bread","milk","jar","home"], original?.icon);
   const title = original ? t(type) : t(product ? "newProduct" : "newCategory");
   return [title, form(async () => {
-    const entry = { ...original, id: original?.id || uuid(), hidden: hidden.checked };
-    if (!name.value.trim()) throw new Error("invalid");
-    if (name.value.trim() !== label(original)) {
-      entry.name = name.value.trim();
-      delete entry.de;
-    }
+    const value = name.value.trim();
+    if (!value) throw new Error("invalid");
+    const details = value === label(original) ? original : { name: value };
+    const entry = { ...details, id: original?.id || uuid(), hidden: hidden.checked };
     const replace = rows => original ? rows.map(row => row.id === entry.id ? entry : row) : [...rows, entry];
     if (product) {
       Object.assign(entry, { category: category.value, unit: unit.value });

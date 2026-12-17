@@ -1,5 +1,5 @@
 const cacheName = "grocio-__HASH__";
-const assets = ["/", "/style.css", "/app.js", "/sync.js", "/ui.js", "/i18n.js", "/settings.js", "/transfer.js",
+const assets = ["/", "/style.css", "/app.js", "/sync.js", "/ui.js", "/i18n.js", "/locales.js", "/settings.js", "/transfer.js",
   "/mark.svg", "/mark-192.png", "/mark-512.png", "/groceries.svg", "/manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));

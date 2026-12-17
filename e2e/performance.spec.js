@@ -4,7 +4,7 @@ import { test, expect, setup } from "./support.js";
 test("mobile startup and p95 input-to-paint under network delay", async ({ page, server }) => {
   test.setTimeout(60000);
   await setup(page, server);
-  const assets = ["/", "/style.css", "/app.js", "/i18n.js", "/ui.js", "/sync.js", "/settings.js", "/transfer.js",
+  const assets = ["/", "/style.css", "/app.js", "/i18n.js", "/locales.js", "/ui.js", "/sync.js", "/settings.js", "/transfer.js",
     "/mark.svg", "/mark-192.png", "/mark-512.png", "/groceries.svg", "/sw.js", "/manifest.webmanifest"];
   let bytes = 0;
   for (const asset of assets) {

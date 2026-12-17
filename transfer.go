@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
-	"strings"
 )
 
 const format = "grocio/1"
@@ -17,6 +16,9 @@ type Export struct {
 
 func (s State) export() Export {
 	h := s.Household
+	h.Categories = slices.Clone(h.Categories)
+	h.Products = slices.Clone(h.Products)
+	h.eachLabel((*Label).exportV1)
 	h.Items = slices.Clone(h.Items)
 	for n := range h.Items {
 		h.Items[n].Stamp = ""
@@ -57,10 +59,8 @@ func matchLabels(prefix string, old, in []Label, choices map[string]string, p *P
 			result[dst.ID] = dst.ID
 			continue
 		}
-		name := strings.ToLower(dst.Name)
-		named[name] = append(named[name], dst)
-		if de := strings.ToLower(dst.DE); de != "" && de != name {
-			named[de] = append(named[de], dst)
+		for _, term := range dst.matchTerms() {
+			named[term] = append(named[term], dst)
 		}
 	}
 	used := map[string]bool{}
@@ -74,8 +74,8 @@ func matchLabels(prefix string, old, in []Label, choices map[string]string, p *P
 		target := src.ID
 		seen := map[string]bool{}
 		var candidates []Label
-		for _, term := range []string{src.Name, src.DE} {
-			for _, dst := range named[strings.ToLower(term)] {
+		for _, term := range src.matchTerms() {
+			for _, dst := range named[term] {
 				if seen[dst.ID] {
 					continue
 				}
@@ -201,6 +201,9 @@ func (in Import) merge(old Household, p *Preview) error {
 }
 
 func (in Import) preview(s State) (Preview, error) {
+	in.Data.Categories = slices.Clone(in.Data.Categories)
+	in.Data.Products = slices.Clone(in.Data.Products)
+	in.Data.eachLabel((*Label).restoreBuiltin)
 	p := Preview{Data: in.Data.Household, Matches: []Match{}, Differences: []string{}}
 	if in.Rev != s.Rev {
 		return p, errConflict

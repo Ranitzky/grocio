@@ -305,7 +305,7 @@ func TestImportValidationAndIsolation(t *testing.T) {
 	s := initialState()
 	incoming := Import{Mode: "merge", Rev: s.Rev, Data: initialState().export()}
 	incoming.Data.Products[0].Name = "Local farm apples"
-	incoming.Data.Products[0].DE = ""
+	incoming.Data.Products[0].LegacyDE = ""
 	incoming.Data.Categories[0].Hidden = true
 	incoming.Data.Categories[1].Name = "Fruit and nuts"
 	incoming.Keep = map[string]bool{"product:apfel": true}

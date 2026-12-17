@@ -71,6 +71,7 @@ func (a *app) catalog(w http.ResponseWriter, r *http.Request) error {
 		return errConflict
 	}
 	h := Household{in.Categories, in.Products, a.state.Items}
+	h.eachLabel((*Label).restoreBuiltin)
 	if err := a.save(h, false, "", nil); err != nil {
 		return err
 	}
