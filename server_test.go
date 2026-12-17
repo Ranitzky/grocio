@@ -281,7 +281,7 @@ func TestMerge(t *testing.T) {
 	}
 	in.Choices = map[string]string{"product:milk2": "milch", "free:tea": "free"}
 	p, err = in.preview(s)
-	if err != nil || p.Confirm == "" || len(p.Data.Items) != 3 || len(p.Data.Products) != 36 || p.Data.Items[0].Amount != 3 || p.Data.Items[1].Amount != 2 || !p.Data.Categories[0].Hidden {
+	if err != nil || p.Confirm == "" || len(p.Data.Items) != 3 || len(p.Data.Products) != len(s.Products) || p.Data.Items[0].Amount != 3 || p.Data.Items[1].Amount != 2 || !p.Data.Categories[0].Hidden {
 		t.Fatal("file precedence", err)
 	}
 }
