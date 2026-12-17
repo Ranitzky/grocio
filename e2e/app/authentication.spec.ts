@@ -41,8 +41,11 @@ test("password changes invalidate other browsers", async ({ page, browser, serve
 });
 
 test("optional password setup, setting a password later, and removing it", async ({ page, browser, server }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
   await page.goto(server);
-  await btn(page, "Continue without password").click();
+  const skipPassword = btn(page, "Continue without password");
+  await expect(skipPassword).toBeInViewport({ ratio: 1 });
+  await skipPassword.click();
   await expect(btn(page, "Offline ready")).toBeVisible();
   await expect(page.getByText("Your list is empty")).toBeVisible();
   await add(page, "Milk");

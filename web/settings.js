@@ -70,7 +70,7 @@ export function account(mode = "login", message) {
   if (blocked) box.append(button(t(message === "cleared" ? "showList" : "retry"), () => location.reload(), "primary"));
   else {
     if (mode === "setup" || mode === "login") box.append(el("p", {}, t(mode === "setup" ? "setupInfo" : "access")));
-    box.append(passwordForm(mode));
+    const accessForm = passwordForm(mode);
     if (mode === "setup") {
       const skip = button(t("skipPassword"), async () => {
         skip.disabled = true;
@@ -81,9 +81,9 @@ export function account(mode = "login", message) {
           skip.disabled = false;
         }
       }, "secondary");
-      box.append(skip);
+      box.append(skip, accessForm);
     } else {
-      box.append(button(t(mode === "login" ? "forgot" : "signIn"),
+      box.append(accessForm, button(t(mode === "login" ? "forgot" : "signIn"),
         () => account(mode === "login" ? "recover" : "login"), "simple"));
     }
   }
