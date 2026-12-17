@@ -14,7 +14,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: { trace: "retain-on-failure" },
   projects: [
-    ...projects.map(([name, device]) => ({ name, testMatch: "**/app.spec.js", use: devices[device] })),
+    ...projects.map(([name, device]) => ({ name, testMatch: "**/app/*.spec.ts", use: devices[device] })),
     { name: "performance", testMatch: "**/performance.spec.js", use: devices["Pixel 7"], dependencies: projects.map(([name]) => name) },
   ],
 });
