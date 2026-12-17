@@ -228,3 +228,51 @@ test("password changes invalidate other browsers", async ({ page, browser, serve
     await expect(btn(peer, "Sign in")).toBeVisible();
   } finally { await peer.close(); }
 });
+
+test("optional password setup, setting a password later, and removing it", async ({ page, browser, server }) => {
+  await page.goto(server);
+  await btn(page, "Continue without password").click();
+  await expect(btn(page, "Offline ready")).toBeVisible();
+  await expect(page.getByText("Your list is empty")).toBeVisible();
+  await add(page, "Milk");
+  const peer = await browser.newPage();
+  try {
+    await peer.goto(server);
+    await expect(row(peer, "Milk")).toBeVisible();
+    await btn(page, "Settings").click();
+    await btn(page, "Clear local data").click();
+    await expect(page.getByText("Local data cleared")).toBeVisible();
+    await btn(page, "View list").click();
+    await expect(row(page, "Milk")).toBeVisible();
+    await btn(page, "Settings").click();
+    await btn(page, "Set password").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("New password").fill(password);
+    await dialog.getByLabel("Confirm password").fill(password);
+    await btn(dialog, "Set password").click();
+    await expect(btn(page, "Sign in")).toBeVisible();
+    await expect(btn(peer, "Sign in")).toBeVisible();
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await btn(page, "Sign in").click();
+    await expect(row(page, "Milk")).toBeVisible();
+    await peer.getByLabel("Password", { exact: true }).fill(password);
+    await btn(peer, "Sign in").click();
+    await expect(row(peer, "Milk")).toBeVisible();
+    await btn(page, "Settings").click();
+    await btn(page, "Remove password").click();
+    await dialog.getByLabel("Current password").fill("wrong password");
+    await btn(dialog, "Remove password").click();
+    await expect(dialog.getByRole("alert")).toContainText("Check your password");
+    await dialog.getByLabel("Current password").fill(password);
+    await btn(dialog, "Remove password").click();
+    await expect(page.locator("#toast")).toContainText("Password removed");
+    await expect(row(page, "Milk")).toBeVisible();
+    await btn(page, "Settings").click();
+    await expect(btn(page, "Set password")).toBeVisible();
+    await expect(btn(page, "Clear local data")).toBeVisible();
+    await btn(page, "Close").click();
+    await peer.context().clearCookies();
+    await peer.reload();
+    await expect(row(peer, "Milk")).toBeVisible();
+  } finally { await peer.close(); }
+});

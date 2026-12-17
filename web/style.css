@@ -141,6 +141,7 @@ input::placeholder { opacity: 1; color: var(--muted); }
 .account form, .sheet-content, .sheet-content form, .review { display: flex; flex-direction: column; gap: 16px; }
 .account form { text-align: left; }
 .account form small { margin-top: -11px; }
+.account .secondary { margin-top: 12px; }
 .account .simple { margin-top: 10px; }
 .primary, .secondary, .danger { width: 100%; padding: 12px 15px; border-radius: 13px; font-weight: 650; min-height: 49px; }
 .primary { background: var(--action); color: var(--on-action); }

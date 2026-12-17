@@ -71,6 +71,90 @@ func TestAuthentication(t *testing.T) {
 	call(t, h, "logout", struct{}{}, session, 200)
 	call(t, h, "state", nil, session, 401)
 }
+func TestOptionalPassword(t *testing.T) {
+	a, dir := testServer(t)
+	h := a.handler()
+	status := func(handler http.Handler, c *http.Cookie) map[string]bool {
+		t.Helper()
+		var out map[string]bool
+		if err := json.Unmarshal(call(t, handler, "status", nil, c, 200).Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if s := status(h, nil); !s["setup"] || s["signed"] || s["password"] {
+		t.Fatalf("initial status: %+v", s)
+	}
+	call(t, h, "state", nil, nil, 401)
+	call(t, h, "setup", credentials{Skip: true, Password: "long password"}, nil, 400)
+	call(t, h, "setup", credentials{}, nil, 400)
+	if cookies := call(t, h, "setup", credentials{Skip: true}, nil, 200).Result().Cookies(); len(cookies) != 0 {
+		t.Fatal("unexpected cookie in open mode")
+	}
+	if s := status(h, nil); s["setup"] || !s["signed"] || s["password"] {
+		t.Fatalf("open status: %+v", s)
+	}
+	call(t, h, "state", nil, nil, 200)
+	call(t, h, "setup", credentials{Skip: true}, nil, 409)
+	call(t, h, "login", credentials{Password: "long password"}, nil, 401)
+	call(t, h, "remove", credentials{}, nil, 409)
+	if _, err := recoveryKey(dir); err == nil {
+		t.Fatal("recovery key created without password")
+	}
+	if err := a.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := openApp(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer fresh.db.Close()
+	h = fresh.handler()
+	if s := status(h, nil); s["setup"] || !s["signed"] || s["password"] {
+		t.Fatalf("restarted open status: %+v", s)
+	}
+	call(t, h, "change", credentials{Password: "short"}, nil, 400)
+	pw := credentials{Password: "added later password"}
+	call(t, h, "change", pw, nil, 200)
+	if s := status(h, nil); s["setup"] || s["signed"] || !s["password"] {
+		t.Fatalf("protected status: %+v", s)
+	}
+	call(t, h, "state", nil, nil, 401)
+	call(t, h, "remove", credentials{Current: pw.Password}, nil, 401)
+	session := call(t, h, "login", pw, nil, 200).Result().Cookies()[0]
+	if s := status(h, session); s["setup"] || !s["signed"] || !s["password"] {
+		t.Fatalf("signed status: %+v", s)
+	}
+	call(t, h, "remove", credentials{Current: "wrong password"}, session, 401)
+	call(t, h, "remove", credentials{Current: pw.Password}, session, 200)
+	if s := status(h, nil); s["setup"] || !s["signed"] || s["password"] {
+		t.Fatalf("removed status: %+v", s)
+	}
+	call(t, h, "state", nil, nil, 200)
+}
+func TestLegacyPasswordRemoval(t *testing.T) {
+	a, _ := testServer(t)
+	h := a.handler()
+	pw := credentials{Password: "legacy password"}
+	session := call(t, h, "setup", pw, nil, 200).Result().Cookies()[0]
+	if _, err := a.db.Exec("DELETE FROM access"); err != nil {
+		t.Fatal(err)
+	}
+	var out map[string]bool
+	if err := json.Unmarshal(call(t, h, "status", nil, nil, 200).Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out["setup"] || out["signed"] || !out["password"] {
+		t.Fatalf("legacy status: %+v", out)
+	}
+	call(t, h, "remove", credentials{Current: pw.Password}, session, 200)
+	if err := json.Unmarshal(call(t, h, "status", nil, nil, 200).Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out["setup"] || !out["signed"] || out["password"] {
+		t.Fatalf("post-remove legacy status: %+v", out)
+	}
+}
 func TestAccessControls(t *testing.T) {
 	a, _ := testServer(t)
 	h := a.handler()

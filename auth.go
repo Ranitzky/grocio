@@ -51,9 +51,25 @@ func (a *app) cookieName() string {
 func (a *app) cookie(w http.ResponseWriter, value string, age int) {
 	http.SetCookie(w, &http.Cookie{Name: a.cookieName(), Value: value, Path: "/", HttpOnly: true, Secure: !a.local, SameSite: http.SameSiteStrictMode, MaxAge: age})
 }
+func authState(q interface{ QueryRow(string, ...any) *sql.Row }) (configured, protected bool, err error) {
+	var open bool
+	err = q.QueryRow("SELECT EXISTS(SELECT 1 FROM password), EXISTS(SELECT 1 FROM access)").Scan(&protected, &open)
+	return protected || open, protected, err
+}
+
 func (a *app) session(r *http.Request) (bool, error) {
 	if a.proxySecret != "" {
 		return subtle.ConstantTimeCompare(digest(r.Header.Get("X-Grocio-Proxy")), digest(a.proxySecret)) == 1, nil
+	}
+	configured, protected, err := authState(a.db)
+	if err != nil {
+		return false, err
+	}
+	if configured && !protected {
+		return true, nil
+	}
+	if !protected {
+		return false, nil
 	}
 	c, err := r.Cookie(a.cookieName())
 	if err != nil {
@@ -68,16 +84,22 @@ type credentials struct {
 	Password string `json:"password"`
 	Current  string `json:"current"`
 	Key      string `json:"key"`
+	Skip     bool   `json:"skip"`
 }
 
 func (a *app) auth(w http.ResponseWriter, r *http.Request, authenticated bool) error {
 	path := r.URL.Path
 	if path == "/api/status" {
-		var setup bool
-		if err := a.db.QueryRow("SELECT NOT EXISTS(SELECT 1 FROM password)").Scan(&setup); err != nil {
+		configured, protected, err := authState(a.db)
+		if err != nil {
 			return err
 		}
-		return respond(w, 200, map[string]bool{"setup": setup && a.proxySecret == "", "signed": authenticated, "proxy": a.proxySecret != ""})
+		return respond(w, 200, map[string]bool{
+			"setup":    !configured && a.proxySecret == "",
+			"signed":   authenticated,
+			"proxy":    a.proxySecret != "",
+			"password": protected && a.proxySecret == "",
+		})
 	}
 	if a.proxySecret != "" {
 		return fail(w, 403, "proxy")
@@ -92,12 +114,15 @@ func (a *app) auth(w http.ResponseWriter, r *http.Request, authenticated bool) e
 		a.signalAuth()
 		return respond(w, 200, true)
 	}
-	if path == "/api/change" && !authenticated {
+	if (path == "/api/change" || path == "/api/remove") && !authenticated {
 		return fail(w, 401, "login")
 	}
 	var in credentials
 	if err := decode(w, r, &in, 4096); err != nil {
 		return err
+	}
+	if in.Skip && (path != "/api/setup" || in.Password != "") {
+		return fail(w, 400, "invalid")
 	}
 	now := time.Now()
 	for len(a.attempts) > 0 && now.Sub(a.attempts[0]) >= time.Minute {
@@ -107,7 +132,8 @@ func (a *app) auth(w http.ResponseWriter, r *http.Request, authenticated bool) e
 		return fail(w, 429, "rate")
 	}
 	a.attempts = append(a.attempts, now)
-	if path != "/api/login" && (utf8.RuneCountInString(in.Password) < 12 || len(in.Password) > 512) {
+	needsNewPassword := path == "/api/change" || path == "/api/recover" || (path == "/api/setup" && !in.Skip)
+	if needsNewPassword && (utf8.RuneCountInString(in.Password) < 12 || len(in.Password) > 512) {
 		return fail(w, 400, "length")
 	}
 	tx, err := a.db.Begin()
@@ -115,18 +141,32 @@ func (a *app) auth(w http.ResponseWriter, r *http.Request, authenticated bool) e
 		return err
 	}
 	defer tx.Rollback()
-	var salt, hash []byte
-	err = tx.QueryRow("SELECT salt,hash FROM password WHERE id=1").Scan(&salt, &hash)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	configured, protected, err := authState(tx)
+	if err != nil {
 		return err
 	}
-	if path == "/api/setup" {
-		if err == nil {
+	var salt, hash []byte
+	if protected {
+		if err = tx.QueryRow("SELECT salt,hash FROM password WHERE id=1").Scan(&salt, &hash); err != nil {
+			return err
+		}
+	}
+	switch path {
+	case "/api/setup":
+		if configured {
 			return fail(w, 409, "configured")
 		}
-	} else if err != nil {
-		return fail(w, 401, "credentials")
-	} else if path == "/api/recover" {
+	case "/api/remove":
+		if !protected {
+			return fail(w, 409, "unprotected")
+		}
+		if subtle.ConstantTimeCompare(hash, passwordHash(in.Current, salt)) != 1 {
+			return fail(w, 401, "credentials")
+		}
+	case "/api/recover":
+		if !protected {
+			return fail(w, 401, "credentials")
+		}
 		result, e := tx.Exec("DELETE FROM recovery WHERE digest=? AND expires>?", digest(in.Key), now.Unix())
 		if e != nil {
 			return e
@@ -134,16 +174,28 @@ func (a *app) auth(w http.ResponseWriter, r *http.Request, authenticated bool) e
 		if n, _ := result.RowsAffected(); n != 1 {
 			return fail(w, 401, "credentials")
 		}
-	} else {
-		candidate := in.Password
-		if path == "/api/change" {
-			candidate = in.Current
+	case "/api/change":
+		if !configured {
+			return fail(w, 401, "credentials")
 		}
-		if subtle.ConstantTimeCompare(hash, passwordHash(candidate, salt)) != 1 {
+		if protected && subtle.ConstantTimeCompare(hash, passwordHash(in.Current, salt)) != 1 {
+			return fail(w, 401, "credentials")
+		}
+	case "/api/login":
+		if !protected || subtle.ConstantTimeCompare(hash, passwordHash(in.Password, salt)) != 1 {
 			return fail(w, 401, "credentials")
 		}
 	}
-	if path != "/api/login" {
+	if path == "/api/setup" || path == "/api/change" || path == "/api/remove" {
+		if _, err = tx.Exec("INSERT OR IGNORE INTO access VALUES(1)"); err != nil {
+			return err
+		}
+	}
+	if path == "/api/remove" {
+		if _, err = tx.Exec("DELETE FROM password; DELETE FROM sessions; DELETE FROM recovery"); err != nil {
+			return err
+		}
+	} else if needsNewPassword {
 		salt = []byte(token())
 		if _, err = tx.Exec("INSERT OR REPLACE INTO password VALUES(1,?,?)", salt, passwordHash(in.Password, salt)); err != nil {
 			return err
@@ -156,7 +208,8 @@ func (a *app) auth(w http.ResponseWriter, r *http.Request, authenticated bool) e
 		return err
 	}
 	key := token()
-	if path != "/api/recover" && path != "/api/change" {
+	createSession := path == "/api/login" || (path == "/api/setup" && !in.Skip)
+	if createSession {
 		if _, err = tx.Exec("INSERT INTO sessions VALUES(?,?)", digest(key), now.Add(sessionLifetime).Unix()); err != nil {
 			return err
 		}
@@ -165,10 +218,10 @@ func (a *app) auth(w http.ResponseWriter, r *http.Request, authenticated bool) e
 		return fmt.Errorf("save session: %w", err)
 	}
 	a.attempts = a.attempts[:len(a.attempts)-1]
-	if path == "/api/recover" || path == "/api/change" {
+	if path == "/api/recover" || path == "/api/change" || path == "/api/remove" {
 		a.cookie(w, "", -1)
 		a.signalAuth()
-	} else {
+	} else if createSession {
 		a.cookie(w, key, int(sessionLifetime.Seconds()))
 	}
 	return respond(w, 200, true)

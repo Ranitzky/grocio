@@ -1,6 +1,6 @@
 import { t, lang, label, theme, preferences, units } from "./i18n.js";
 import { $, el, button, tool, icon, field, select, form, submit, show, close, back, refreshPanel, toast, report } from "./ui.js";
-import { api, state, proxy, signed, accept, online, pending, reconnect, logout, uuid, networkError } from "./sync.js";
+import { api, state, proxy, hasPassword, signed, accept, online, pending, reconnect, logout, uuid, networkError } from "./sync.js";
 import { download, importer } from "./transfer.js";
 
 export function refreshLanguage(language, appearance) {
@@ -12,26 +12,39 @@ export function refreshLanguage(language, appearance) {
 function passwordForm(mode) {
   const loggingIn = mode === "login";
   const changing = mode === "change";
+  const setting = mode === "set";
+  const removing = mode === "remove";
   const reset = mode === "recover";
+  const needsNew = !loggingIn && !removing;
   const password = el("input", { type: "password", required: true,
     minlength: loggingIn ? 1 : 12, maxlength: 128, autocomplete: loggingIn ? "current-password" : "new-password" });
   const current = el("input", { type: reset ? "text" : "password", required: true, autocomplete: reset ? "off" : "current-password" });
   const confirm = el("input", { type: "password", required: true, autocomplete: "new-password" });
+  const endpoint = setting ? "change" : mode;
+  const labelKey = loggingIn ? "signIn" : mode === "setup" ? "start" : setting ? "setPassword" : removing ? "removePassword" : mode;
   return form(async () => {
-    if (!loggingIn && password.value !== confirm.value) throw new Error("mismatch");
-    await api(mode, { password: password.value, current: changing ? current.value : "", key: reset ? current.value.trim() : "" });
+    if (needsNew && password.value !== confirm.value) throw new Error("mismatch");
+    await api(endpoint, {
+      password: removing ? "" : password.value,
+      current: changing || removing ? current.value : "",
+      key: reset ? current.value.trim() : "",
+    });
     close();
-    if (changing || reset) {
+    if (changing || setting || reset) {
       await reconnect();
-      account("login", "changed");
-    } else await reconnect(true);
+      account("login", setting ? "passwordSet" : "changed");
+    } else {
+      await reconnect(true);
+      if (removing) toast(t("passwordRemoved"));
+    }
   }, reset && el("p", {}, t("recoverInfo")),
-  (changing || reset) && field(t(reset ? "key" : "current"), current),
-  field(t(loggingIn ? "password" : "newPassword"), password),
-  !loggingIn && el("small", {}, t("length")),
-  !loggingIn && field(t("confirm"), confirm),
+  removing && el("p", {}, t("removePasswordInfo")),
+  (changing || removing || reset) && field(t(reset ? "key" : "current"), current),
+  !removing && field(t(loggingIn ? "password" : "newPassword"), password),
+  needsNew && el("small", {}, t("length")),
+  needsNew && field(t("confirm"), confirm),
   el("p", { id: "auth-error", role: "alert" }),
-  submit(t(loggingIn ? "signIn" : mode === "setup" ? "start" : mode)));
+  submit(t(labelKey)));
 }
 
 export function account(mode = "login", message) {
@@ -42,16 +55,29 @@ export function account(mode = "login", message) {
     account(mode, message);
   }, "simple");
   $("actions").replaceChildren(toggle);
-  const blocked = ["proxy", "https", "offline", "storage"].includes(message);
+  const blocked = ["proxy", "https", "offline", "storage", "cleared"].includes(message);
   const box = el("section", { class: "account" },
     el("img", { class: "art", src: "/groceries.svg", alt: "" }),
     el("h1", {}, t(blocked ? message : mode)));
-  if (blocked) box.append(button(t("retry"), () => location.reload(), "primary"));
+  if (blocked) box.append(button(t(message === "cleared" ? "showList" : "retry"), () => location.reload(), "primary"));
   else {
     if (mode === "setup" || mode === "login") box.append(el("p", {}, t(mode === "setup" ? "setupInfo" : "access")));
     box.append(passwordForm(mode));
-    if (mode !== "setup") box.append(button(t(mode === "login" ? "forgot" : "signIn"),
-      () => account(mode === "login" ? "recover" : "login"), "simple"));
+    if (mode === "setup") {
+      const skip = button(t("skipPassword"), async () => {
+        skip.disabled = true;
+        try {
+          await api("setup", { skip: true });
+          await reconnect(true);
+        } finally {
+          skip.disabled = false;
+        }
+      }, "secondary");
+      box.append(skip);
+    } else {
+      box.append(button(t(mode === "login" ? "forgot" : "signIn"),
+        () => account(mode === "login" ? "recover" : "login"), "simple"));
+    }
   }
   $("auth").hidden = false;
   $("auth").replaceChildren(box);
@@ -88,12 +114,15 @@ export function settings() {
     })),
     el("h3", {}, t("household")),
     el("section", { class: "stack" },
-      !proxy() && menu("change", "change", () => { requireOnline(); show(() => [t("change"), passwordForm("change")]); }),
-      menu(proxy() ? "clear" : "logout", "logout", async () => {
+      !proxy() && !hasPassword() && menu("setPassword", "change", () => { requireOnline(); show(() => [t("setPassword"), passwordForm("set")]); }),
+      !proxy() && hasPassword() && menu("change", "change", () => { requireOnline(); show(() => [t("change"), passwordForm("change")]); }),
+      !proxy() && hasPassword() && menu("removePassword", "unlock", () => { requireOnline(); show(() => [t("removePassword"), passwordForm("remove")]); }),
+      menu(hasPassword() ? "logout" : "clear", "logout", async () => {
         if (pending() && !window.confirm(t("discard"))) return;
         const external = proxy();
+        const protectedMode = hasPassword();
         await logout();
-        account("login", external ? "proxy" : "");
+        account("login", external ? "proxy" : protectedMode ? "" : "cleared");
       }))];
 }
 

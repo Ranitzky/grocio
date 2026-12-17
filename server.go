@@ -86,7 +86,7 @@ func (a *app) dispatch(w http.ResponseWriter, r *http.Request) error {
 		return fail(w, 403, "proxy")
 	}
 	switch r.Method + " " + r.URL.Path {
-	case "GET /api/status", "POST /api/login", "POST /api/logout", "POST /api/setup", "POST /api/change", "POST /api/recover":
+	case "GET /api/status", "POST /api/login", "POST /api/logout", "POST /api/setup", "POST /api/change", "POST /api/remove", "POST /api/recover":
 		return a.auth(w, r, signed)
 	}
 	if !signed {
@@ -113,6 +113,7 @@ func (a *app) events(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Accel-Buffering", "no")
 	rc := http.NewResponseController(w)
 	started := false
+	authNotice := false
 	for {
 		a.mu.Lock()
 		signed, err := a.session(r)
@@ -129,6 +130,12 @@ func (a *app) events(w http.ResponseWriter, r *http.Request) {
 		}
 		started = true
 		rc.SetWriteDeadline(time.Now().Add(35 * time.Second))
+		if authNotice {
+			authNotice = false
+			if _, err = fmt.Fprint(w, "event: auth\ndata: update\n\n"); err != nil || rc.Flush() != nil {
+				return
+			}
+		}
 		if _, err = fmt.Fprintf(w, "data: %d\n\n", rev); err != nil || rc.Flush() != nil {
 			return
 		}
@@ -137,6 +144,7 @@ func (a *app) events(w http.ResponseWriter, r *http.Request) {
 			return
 		case <-changed:
 		case <-auth:
+			authNotice = true
 		case <-time.After(20 * time.Second):
 		}
 	}
