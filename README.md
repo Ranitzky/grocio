@@ -1,6 +1,6 @@
 # Grocio
 
-Grocio is a self-hosted shopping list for one household. Open the same HTTPS address on each phone. Everyone shares the list, products and category order. There are no personal accounts, device registrations or external services.
+Grocio is a self-hosted shopping list for one household. Use localhost on the Docker host or open the same HTTPS address on each phone. Everyone shares the list, products and category order. There are no personal accounts, device registrations or external services.
 
 The Go server embeds HTML, CSS, JavaScript modules, icons and the service worker. It uses SQLite through `mattn/go-sqlite3`. Node.js is only needed for Playwright. There is no frontend build.
 
@@ -12,7 +12,9 @@ Build and run locally with Docker Compose.
 docker compose up --build -d
 ```
 
-The container runs as UID/GID `10001:10001`, listens on **8070** and stores its database under `/data` in the named volume `grocio-data`. The host port defaults to 8070 and can be overridden with `PORT`. For a bind mount, grant that UID write access to the data directory. Keep the port on a trusted network, reachable only through your reverse proxy. Restrict the host binding in Compose if necessary.
+Open [localhost:8070](http://localhost:8070) or [127.0.0.1:8070](http://127.0.0.1:8070) on the Docker host. Compose publishes the port on `127.0.0.1` by default, which allows local HTTP access. Use `PORT` to change the host port. Use HTTPS through a reverse proxy when accessing Grocio from other devices or via a domain name. A non-loopback `BIND_ADDRESS` also requires HTTPS.
+
+The container runs as UID/GID `10001:10001`, listens on **8070** and stores its database under `/data` in the named volume `grocio-data`. For a bind mount, grant that UID write access to the data directory. For network access, keep the container port reachable only by the reverse proxy.
 
 Use a dedicated domain or subdomain at the root path. Terminate HTTPS at the reverse proxy. Preserve the Host header, overwrite `X-Forwarded-Proto` with `https` and disable buffering for `/api/events`. Support long-lived SSE requests with timeouts above 20 seconds. Do not cache API responses. The health endpoint is `GET /health`.
 

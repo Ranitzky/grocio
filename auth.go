@@ -42,14 +42,14 @@ func recoveryKey(dir string) (string, error) {
 	return key, nil
 }
 
-func (a *app) cookieName() string {
-	if a.local {
-		return "grocio-local"
+func cookieName(r *http.Request) string {
+	if secureRequest(r) {
+		return "__Host-grocio"
 	}
-	return "__Host-grocio"
+	return "grocio-local"
 }
-func (a *app) cookie(w http.ResponseWriter, value string, age int) {
-	http.SetCookie(w, &http.Cookie{Name: a.cookieName(), Value: value, Path: "/", HttpOnly: true, Secure: !a.local, SameSite: http.SameSiteStrictMode, MaxAge: age})
+func setSessionCookie(w http.ResponseWriter, r *http.Request, value string, age int) {
+	http.SetCookie(w, &http.Cookie{Name: cookieName(r), Value: value, Path: "/", HttpOnly: true, Secure: secureRequest(r), SameSite: http.SameSiteStrictMode, MaxAge: age})
 }
 func authState(q interface{ QueryRow(string, ...any) *sql.Row }) (configured, protected bool, err error) {
 	var open bool
@@ -71,7 +71,7 @@ func (a *app) session(r *http.Request) (bool, error) {
 	if !protected {
 		return false, nil
 	}
-	c, err := r.Cookie(a.cookieName())
+	c, err := r.Cookie(cookieName(r))
 	if err != nil {
 		return false, nil
 	}
@@ -105,12 +105,12 @@ func (a *app) auth(w http.ResponseWriter, r *http.Request, authenticated bool) e
 		return fail(w, 403, "proxy")
 	}
 	if path == "/api/logout" {
-		if c, err := r.Cookie(a.cookieName()); err == nil {
+		if c, err := r.Cookie(cookieName(r)); err == nil {
 			if _, err = a.db.Exec("DELETE FROM sessions WHERE digest=?", digest(c.Value)); err != nil {
 				return err
 			}
 		}
-		a.cookie(w, "", -1)
+		setSessionCookie(w, r, "", -1)
 		a.signalAuth()
 		return respond(w, 200, true)
 	}
@@ -219,10 +219,10 @@ func (a *app) auth(w http.ResponseWriter, r *http.Request, authenticated bool) e
 	}
 	a.attempts = a.attempts[:len(a.attempts)-1]
 	if path == "/api/recover" || path == "/api/change" || path == "/api/remove" {
-		a.cookie(w, "", -1)
+		setSessionCookie(w, r, "", -1)
 		a.signalAuth()
 	} else if createSession {
-		a.cookie(w, key, int(sessionLifetime.Seconds()))
+		setSessionCookie(w, r, key, int(sessionLifetime.Seconds()))
 	}
 	return respond(w, 200, true)
 }

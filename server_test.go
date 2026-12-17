@@ -71,6 +71,56 @@ func TestAuthentication(t *testing.T) {
 	call(t, h, "logout", struct{}{}, session, 200)
 	call(t, h, "state", nil, session, 401)
 }
+
+func TestLoopbackHTTP(t *testing.T) {
+	a, _ := testServer(t)
+	a.localHTTP = true
+	h := a.handler()
+	call(t, h, "setup", credentials{Password: "long password"}, nil, 200)
+	for _, tt := range []struct {
+		name, origin, forwardedProto, cookie string
+	}{
+		{name: "localhost", origin: "http://localhost:8070", cookie: "grocio-local"},
+		{name: "IPv4", origin: "http://127.0.0.1:8070", cookie: "grocio-local"},
+		{name: "IPv6", origin: "http://[::1]:8070", cookie: "grocio-local"},
+		{name: "LAN", origin: "http://192.168.1.10:8070"},
+		{name: "external domain", origin: "http://localhost.example"},
+		{name: "HTTPS proxy", origin: "http://grocio.test", forwardedProto: "https", cookie: "__Host-grocio"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := httptest.NewRequest("POST", tt.origin+"/api/login", strings.NewReader(`{"password":"long password"}`))
+			r.Header.Set("X-Grocio", "1")
+			r.Header.Set("Content-Type", "application/json")
+			if tt.forwardedProto != "" {
+				r.Header.Set("X-Forwarded-Proto", tt.forwardedProto)
+			}
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if tt.cookie == "" {
+				if w.Code != 403 || !strings.Contains(w.Body.String(), `"https"`) {
+					t.Fatalf("want HTTPS error, got %d: %s", w.Code, w.Body)
+				}
+				return
+			}
+			cookies := w.Result().Cookies()
+			if w.Code != 200 || len(cookies) != 1 {
+				t.Fatalf("want successful sign-in with a session cookie, got %d: %s", w.Code, w.Body)
+			}
+			if c := cookies[0]; c.Name != tt.cookie || c.Secure != (tt.forwardedProto == "https") || !c.HttpOnly {
+				t.Fatalf("unexpected session cookie settings: name=%s, secure=%v, httpOnly=%v", c.Name, c.Secure, c.HttpOnly)
+			}
+			r = httptest.NewRequest("GET", tt.origin+"/api/state", nil)
+			r.Header.Set("X-Forwarded-Proto", tt.forwardedProto)
+			r.AddCookie(cookies[0])
+			w = httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != 200 {
+				t.Fatalf("session rejected: %d: %s", w.Code, w.Body)
+			}
+		})
+	}
+}
+
 func TestOptionalPassword(t *testing.T) {
 	a, dir := testServer(t)
 	h := a.handler()
