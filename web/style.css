@@ -144,6 +144,7 @@ input::placeholder { opacity: 1; color: var(--muted); }
 .account form small { margin-top: -11px; }
 .account .secondary { margin-top: 12px; }
 .account .simple { margin-top: 10px; }
+.account a { display: inline-flex; align-items: center; min-height: 44px; }
 .primary, .secondary, .danger { width: 100%; padding: 12px 15px; border-radius: 13px; font-weight: 650; min-height: 49px; }
 .primary { background: var(--action); color: var(--on-action); }
 .secondary { background: var(--tint); color: var(--brand); }

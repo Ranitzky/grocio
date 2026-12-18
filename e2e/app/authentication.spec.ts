@@ -1,5 +1,19 @@
 import { test, expect, btn, row, setup, add, otherPhone, password } from "../support.js";
 
+test("the HTTPS error links to the deployment guide in both languages", async ({ page, server }) => {
+  const guide = "https://github.com/Ranitzky/grocio#unraid-with-nginx-proxy-manager";
+  await page.route("http://grocio.test/**", async route => {
+    const url = new URL(new URL(route.request().url()).pathname, server);
+    const response = await route.fetch({ url: url.href });
+    await route.fulfill({ response });
+  });
+  await page.goto("http://grocio.test/");
+  await expect(page.getByRole("heading", { name: "Open Grocio over HTTPS to continue." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "HTTPS setup guide" })).toHaveAttribute("href", guide);
+  await btn(page, "Deutsch").click();
+  await expect(page.getByRole("link", { name: "HTTPS-Anleitung öffnen" })).toHaveAttribute("href", guide);
+});
+
 test("expired session preserves offline edits until login and deliberate logout clears the cache", async ({ page, server }) => {
   await setup(page, server);
   await page.context().setOffline(true);
