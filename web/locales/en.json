@@ -46,6 +46,7 @@
     "configured": "Already set up. Reload to continue.",
     "rate": "Too many attempts. Try again in a minute.",
     "https": "Open Grocio over HTTPS to continue.",
+    "httpsGuide": "HTTPS setup guide",
     "proxy": "Sign in through the configured proxy.",
     "storage": "Cannot save on this device. Check browser storage.",
     "failure": "Something went wrong. Please try again.",

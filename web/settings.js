@@ -82,8 +82,12 @@ export function account(mode = "login", message) {
   const box = el("section", { class: "account" },
     el("img", { class: "art", src: "/groceries.svg", alt: "" }),
     el("h1", {}, t(blocked ? message : mode)));
-  if (blocked) box.append(button(t(message === "cleared" ? "showList" : "retry"), () => location.reload(), "primary"));
-  else {
+  if (blocked) {
+    box.append(button(t(message === "cleared" ? "showList" : "retry"), () => location.reload(), "primary"));
+    if (message === "https") box.append(el("a", {
+      class: "simple", href: "https://github.com/Ranitzky/grocio#unraid-with-nginx-proxy-manager",
+    }, t("httpsGuide")));
+  } else {
     if (mode === "setup" || mode === "login") box.append(el("p", {}, t(mode === "setup" ? "setupInfo" : "access")));
     box.append(passwordForm(mode));
     if (mode === "setup") {

@@ -21,13 +21,93 @@ docker compose up -d
 
 Builds from `main` and stable releases update `latest`. Every build publishes a `sha-<short-commit>` tag for the exact commit, and release tags such as `v1.2.3` also publish `1.2.3` and `1.2`. Pin a published version with `GROCIO_VERSION=1.2.3` or `GROCIO_VERSION=sha-xxxxxxx`, for example in `.env`. If a pull returns `manifest unknown`, check the publish workflow and use a tag listed in its build output. To build the image from this checkout instead, run `docker build -t grocio:local .` and point `image:` in `compose.yaml` at that local tag.
 
-Open [localhost:8070](http://localhost:8070) or [127.0.0.1:8070](http://127.0.0.1:8070) on the Docker host. Compose publishes the port on `127.0.0.1` by default, which allows local HTTP access. Use `PORT` to change the host port. Use HTTPS through a reverse proxy when accessing Grocio from other devices or via a domain name. A non-loopback `BIND_ADDRESS` also requires HTTPS.
+Open [localhost:8070](http://localhost:8070) or [127.0.0.1:8070](http://127.0.0.1:8070) on the Docker host. Compose binds the port to `127.0.0.1` by default, so direct access is limited to the host. Use `PORT` to change the host port.
+
+For phones and other devices on the LAN, use HTTPS through a reverse proxy. Grocio requires a secure browser context to start, and the service worker that opens the app offline needs one as well. Browsers make an exception for HTTP on `localhost`. Changing `BIND_ADDRESS` affects which interface accepts connections. Grocio still requires HTTPS for LAN access. See [MDN's explanation of secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).
 
 The container runs as UID/GID `10001:10001`, listens on **8070** and stores its database under `/data` in the named volume `grocio-data`. For a bind mount, grant that UID write access to the data directory. For network access, keep the container port reachable only by the reverse proxy.
 
 Use a dedicated domain or subdomain at the root path. Terminate HTTPS at the reverse proxy. Preserve the Host header, overwrite `X-Forwarded-Proto` with `https` and disable buffering for `/api/events`. Support long-lived SSE requests with timeouts above 20 seconds. Do not cache API responses. The health endpoint is `GET /health`.
 
 **Complete setup before allowing public access.** The first visitor who completes setup either sets a shared password (at least 12 characters) or chooses to continue without a password. Initially restrict access to yourself at the reverse proxy. No setup token or password environment variable is required.
+
+### Unraid with Nginx Proxy Manager
+
+Grocio's HTTPS error screen links directly to this guide.
+
+If Grocio and Nginx Proxy Manager run on the same Unraid server, connect them to a shared Docker network. Nginx Proxy Manager can keep its existing LAN address on `br0` and reach Grocio by its service name on the additional network. If both containers already share a user-defined network with Docker DNS, use that network and skip the creation step. See the [Nginx Proxy Manager networking guide](https://nginxproxymanager.com/advanced-config/#best-practice-use-a-docker-network).
+
+In the Unraid terminal, find the proxy's container name, then replace `NPM_CONTAINER_NAME` in the last command with that name.
+
+```sh
+docker ps --format 'table {{.Names}}\t{{.Networks}}'
+docker network create --internal grocio-proxy
+docker network connect grocio-proxy NPM_CONTAINER_NAME
+```
+
+Create `compose.override.yaml` next to Grocio's `compose.yaml`. Use the actual network name in the `name` field if you are reusing an existing network. Compose loads this override alongside the base file. See [Docker's Compose override documentation](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/).
+
+```yaml
+services:
+  grocio:
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: grocio-proxy
+```
+
+Run `docker compose up -d grocio` from the directory containing both files. If your Compose tool specifies files with `-f`, pass both `-f compose.yaml` and `-f compose.override.yaml`. Keep Grocio's host port on loopback. The proxy uses `grocio:8070` inside Docker. If Unraid recreates the proxy container during an update, reconnect it to `grocio-proxy`. If the proxy is managed with Compose, declare the external network alongside the proxy's existing networks to retain the connection when it is recreated.
+
+Create a local DNS record that resolves your chosen hostname to the **LAN IP of Nginx Proxy Manager**. If the proxy has its own `br0` IP, use that address. In **Hosts → Proxy Hosts**, add an entry with these settings.
+
+| Field | Value |
+| --- | --- |
+| Domain Names | The hostname from your local DNS, such as `grocio.lan.home.arpa` |
+| Scheme | `http` |
+| Forward Hostname / IP | `grocio` |
+| Forward Port | `8070` |
+| Cache Assets | Off |
+| SSL | Select a trusted certificate for the hostname and enable **Force SSL** |
+
+The phone connects to the proxy over HTTPS. The proxy forwards traffic to Grocio over HTTP on the shared Docker network and sets `X-Forwarded-Proto` for Grocio. If the proxy is also reachable from the internet, restrict this host to your LAN for a LAN-only installation. See the [Nginx Proxy Manager proxy configuration](https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/docker/rootfs/etc/nginx/conf.d/include/proxy.conf).
+
+#### Choose a certificate
+
+- **A domain you own**. Use an existing trusted certificate that covers the hostname, or request a Let's Encrypt certificate in Nginx Proxy Manager using the DNS challenge. Point the hostname to the proxy with your local DNS. DNS-01 validates ownership through your public DNS provider and allows Grocio to stay on the LAN without router port forwarding. See [Let's Encrypt's DNS-01 documentation](https://letsencrypt.org/docs/challenge-types/#dns-01-challenge).
+- **A local `home.arpa` name**. Let's Encrypt rejects this special-use domain with `forbidden by policy`. Use a certificate issued by a local CA. For example, run the following on a computer with [mkcert installed](https://github.com/FiloSottile/mkcert#installation).
+
+  ```sh
+  mkcert -install
+  mkcert -cert-file grocio.pem -key-file grocio-key.pem grocio.lan.home.arpa
+  mkcert -CAROOT
+  ```
+
+  In Nginx Proxy Manager, add a **Custom** certificate using `grocio.pem` and `grocio-key.pem`, then select it for the proxy host. Install and trust the public `rootCA.pem` from the directory printed by `mkcert -CAROOT` on each device that uses Grocio. Keep `rootCA-key.pem` private on the computer that created it. On iOS, enable full trust for the installed root under **Settings → General → About → Certificate Trust Settings**. See [mkcert's mobile instructions](https://github.com/FiloSottile/mkcert#mobile-devices) and [Apple's certificate trust guide](https://support.apple.com/en-us/102390).
+
+On your phone, open the HTTPS address and confirm that the browser trusts the certificate. Finish setup and wait for **Offline ready**. To verify offline access, turn on airplane mode, make sure Wi-Fi is off, and reopen Grocio at the same address.
+
+### Troubleshoot Docker and HTTPS
+
+Run these checks in the directory containing the Compose file on the Docker host. If you changed `PORT` or `BIND_ADDRESS`, use the published host port and address in the `curl` command.
+
+```sh
+docker compose ps -a grocio
+docker compose logs --tail=80 grocio
+curl -i --max-time 5 http://127.0.0.1:8070/health
+```
+
+| Symptom | What to check |
+| --- | --- |
+| `/health` returns `200 OK` with `ok` on the host | Grocio is running. The default loopback binding explains why the host's LAN IP and port are unreachable from another device. Use the HTTPS proxy address. |
+| Container is restarting or exited | Read the startup error in the logs. With a bind mount, `permission denied` or `unable to open database file` can mean UID/GID `10001:10001` needs write access to `/data`. |
+| No container was created | Check the output of `docker compose up -d` for an image pull error or a port conflict. |
+| Proxy returns `502 Bad Gateway` | Check that both containers are on the shared network and that the proxy forwards to `http://grocio:8070`. |
+| The page loads but `/api/status` returns `403` with `"error":"https"` | Open the HTTPS address and check that the proxy sends `X-Forwarded-Proto: https` to Grocio. |
+| Certbot reports `forbidden by policy` for a `home.arpa` name | Use a local CA certificate for that name or change to a hostname under a domain you own. |
 
 ### Access and recovery
 

@@ -46,6 +46,7 @@
     "configured": "Bereits eingerichtet. Zum Fortfahren neu laden.",
     "rate": "Zu viele Versuche. Bitte in einer Minute erneut versuchen.",
     "https": "Bitte öffne Grocio über HTTPS.",
+    "httpsGuide": "HTTPS-Anleitung öffnen",
     "proxy": "Über den eingerichteten Proxy anmelden.",
     "storage": "Speichern fehlgeschlagen. Prüfe den Browserspeicher.",
     "failure": "Etwas ist schiefgegangen. Bitte erneut versuchen.",
