@@ -47,12 +47,13 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE_NAME }}
-          # flavor defaults to latest=auto: "latest" is added for pushes
-          # to the default branch (main) and for semver release tags.
+          # Tag the default branch explicitly. Stable semver releases
+          # get "latest" automatically from the default flavor.
           tags: |
             type=sha,format=short,prefix=sha-
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}},priority=50
 
       - name: Build and push multi-arch image
         uses: docker/build-push-action@v6

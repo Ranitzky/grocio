@@ -19,7 +19,7 @@ docker compose pull
 docker compose up -d
 ```
 
-The image is tagged `latest` (current `main`), `sha-<short-commit>` (exact commit) and, for release tags such as `v1.2.3`, `1.2.3` and `1.2`. Pin a version with `GROCIO_VERSION=1.2.3` or `GROCIO_VERSION=sha-xxxxxxx`, for example in `.env`. To build the image from this checkout instead, run `docker build -t grocio:local .` and point `image:` in `compose.yaml` at that local tag.
+Builds from `main` and stable releases update `latest`. Every build publishes a `sha-<short-commit>` tag for the exact commit, and release tags such as `v1.2.3` also publish `1.2.3` and `1.2`. Pin a published version with `GROCIO_VERSION=1.2.3` or `GROCIO_VERSION=sha-xxxxxxx`, for example in `.env`. If a pull returns `manifest unknown`, check the publish workflow and use a tag listed in its build output. To build the image from this checkout instead, run `docker build -t grocio:local .` and point `image:` in `compose.yaml` at that local tag.
 
 Open [localhost:8070](http://localhost:8070) or [127.0.0.1:8070](http://127.0.0.1:8070) on the Docker host. Compose publishes the port on `127.0.0.1` by default, which allows local HTTP access. Use `PORT` to change the host port. Use HTTPS through a reverse proxy when accessing Grocio from other devices or via a domain name. A non-loopback `BIND_ADDRESS` also requires HTTPS.
 
@@ -99,7 +99,7 @@ npm run test:e2e
 
 The browser tests use isolated Go processes and temporary SQLite databases. They cover mobile and desktop Chromium and WebKit. The performance test checks the compressed asset budget of 100 KiB and a 100 ms p95 target for search and checking off items with 1,000 products, 100 open items and delayed writes. Run it separately with `npm run test:perf -- --no-deps`. Measurements depend on the machine.
 
-Every push to `main` and every `v*` tag builds and publishes the multi-arch image (Linux AMD64 and ARM64) at `ghcr.io/ranitzky/grocio` after the checks pass, with the tags described above. The workflow can also be started manually (Actions → Publish Docker Image) for a single-branch build, which only adds a `sha-…` tag. Because the repository is public, the GHCR package is public as well, so anyone can pull the image without signing in. No secrets are needed: the workflow publishes with the built-in `GITHUB_TOKEN` (`packages: write`).
+Every push to `main` and every `v*` tag builds and publishes the multi-arch image (Linux AMD64 and ARM64) at `ghcr.io/ranitzky/grocio` after the checks pass, with the tags described above. The workflow can also be started manually (Actions → Publish Docker Image). Running it on `main` updates `latest`, while running it on another branch publishes its `sha-…` tag. The workflow publishes with the built-in `GITHUB_TOKEN` (`packages: write`). Keep the GHCR package visibility set to Public to allow anonymous pulls.
 
 ## License
 
