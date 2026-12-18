@@ -37,6 +37,7 @@ export const btn = (page, name) => page.getByRole("button", { name, exact: true 
 export const row = (page, name) => page.locator(".check-item").filter({ hasText: name });
 export async function setup(page, server) {
   await page.goto(server);
+  await btn(page, "Continue").click();
   await page.getByLabel("New password").fill(password);
   await page.getByLabel("Confirm password").fill(password);
   await btn(page, "Create my list").click();
