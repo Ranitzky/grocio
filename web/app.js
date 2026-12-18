@@ -318,9 +318,14 @@ window.addEventListener("unhandledrejection", e => report(e.reason));
 function fitKeyboard() {
   if (!window.visualViewport) return;
   const viewport = window.visualViewport;
-  const offset = Math.max(0, innerHeight - viewport.height - viewport.offsetTop);
-  document.documentElement.style.setProperty("--inset", offset + "px");
-  document.documentElement.style.setProperty("--visible", viewport.height + "px");
+  const hiddenHeight = innerHeight - viewport.height;
+  const offset = Math.max(0, hiddenHeight - viewport.offsetTop);
+  const style = document.documentElement.style;
+  style.setProperty("--inset", offset + "px");
+  style.setProperty("--visible", viewport.height + "px");
+  // Safari can keep the home indicator inset while the keyboard covers that area.
+  if (viewport.scale === 1 && hiddenHeight > 100) style.setProperty("--dock-safe-bottom", "0px");
+  else style.removeProperty("--dock-safe-bottom");
 }
 window.visualViewport?.addEventListener("resize", fitKeyboard);
 window.visualViewport?.addEventListener("scroll", fitKeyboard);

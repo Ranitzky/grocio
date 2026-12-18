@@ -110,10 +110,14 @@ h3 { font-size: .78rem; font-weight: 680; color: var(--muted); letter-spacing: .
   left: 50%;
   transform: translateX(-50%);
   width: min(100%, 740px);
-  padding: 0 var(--pad) calc(18px + env(safe-area-inset-bottom));
+  max-height: calc(var(--visible) - max(12px, env(safe-area-inset-top)));
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--pad) calc(18px + var(--dock-safe-bottom, env(safe-area-inset-bottom)));
   background: linear-gradient(transparent, var(--bg) 60%);
   z-index: 2;
 }
+#searchbar, #toast { flex-shrink: 0; }
 #searchbar { display: flex; align-items: center; gap: 10px; border-radius: 21px; border: 1px solid var(--line); background: var(--paper); padding: 8px 8px 8px 17px; box-shadow: var(--shadow); }
 #searchbar:focus-within { border-color: var(--brand); }
 #searchbar > svg { color: var(--muted); }
@@ -125,7 +129,7 @@ input::placeholder { opacity: 1; color: var(--muted); }
 #searchbar #query { flex: 1; padding: 0; border: 0; min-height: 44px; outline: none; }
 #add { width: 46px; height: 46px; border-radius: 15px; background: var(--action); color: var(--on-action); }
 #add svg { width: 26px; height: 26px; }
-#picker { border: 1px solid var(--line); background: var(--paper); border-radius: 20px; margin-bottom: 8px; overflow-y: auto; max-height: min(405px, var(--visible) - 145px); overscroll-behavior: contain; box-shadow: var(--shadow); }
+#picker { border: 1px solid var(--line); background: var(--paper); border-radius: 20px; margin-bottom: 8px; overflow-y: auto; max-height: 405px; overscroll-behavior: contain; box-shadow: var(--shadow); }
 .pick-head { padding: 2px 9px 0 17px; justify-content: space-between; position: sticky; top: 0; background: var(--paper); }
 .option { display: flex; width: 100%; justify-content: start; padding: 8px 16px; gap: 12px; text-align: left; min-height: 52px; }
 .option small { margin-left: auto; white-space: nowrap; }
