@@ -19,7 +19,9 @@ export function preferences(language, appearance) {
   localStorage.setItem("grocio.language", lang);
   localStorage.setItem("grocio.appearance", theme);
 }
-preferences(localStorage.getItem("grocio.language"), localStorage.getItem("grocio.appearance") || "system");
+const browserLanguage = () => (navigator.languages?.length ? navigator.languages : [navigator.language])
+  .map(code => code?.split("-")[0].toLowerCase()).find(code => Object.hasOwn(locales, code));
+preferences(localStorage.getItem("grocio.language") || browserLanguage(), localStorage.getItem("grocio.appearance") || "system");
 
 // Pre-index all translations once for language switches and multilingual search.
 const catalog = new Map();

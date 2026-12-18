@@ -42,6 +42,7 @@ test("password changes invalidate other browsers", async ({ page, browser, serve
 
 test("optional password setup, setting a password later, and removing it", async ({ page, browser, server }) => {
   await page.goto(server);
+  await btn(page, "Continue").click();
   await btn(page, "Continue without password").click();
   await expect(btn(page, "Offline ready")).toBeVisible();
   await expect(page.getByText("Your list is empty")).toBeVisible();

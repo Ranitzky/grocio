@@ -50,12 +50,28 @@ function passwordForm(mode) {
 export function account(mode = "login", message) {
   if (signed()) return;
   close();
+  const blocked = ["proxy", "https", "offline", "storage", "cleared"].includes(message);
+  if (!blocked && mode === "setup" && !localStorage.getItem("grocio.onboarding")) {
+    $("actions").replaceChildren();
+    const language = select(languages, lang, value => { refreshLanguage(value, theme); account(mode, message); });
+    const appearance = select(["system", "light", "dark"], theme, value => { refreshLanguage(lang, value); account(mode, message); });
+    const box = el("section", { class: "account" },
+      el("img", { class: "art", src: "/groceries.svg", alt: "" }),
+      el("h1", {}, t("welcome")),
+      el("p", {}, t("onboardingInfo")),
+      form(() => { localStorage.setItem("grocio.onboarding", "1"); account(mode, message); },
+        field(t("language"), language), field(t("theme"), appearance), submit(t("continue"))));
+    $("auth").hidden = false;
+    $("auth").replaceChildren(box);
+    return;
+  }
   const switchLanguage = code => {
     refreshLanguage(code, theme);
     account(mode, message);
   };
   const alternatives = languages.filter(([code]) => code !== lang);
-  if (alternatives.length === 1) {
+  if (mode === "setup" && !blocked) $("actions").replaceChildren();
+  else if (alternatives.length === 1) {
     const [[code, name]] = alternatives;
     $("actions").replaceChildren(button(name, () => switchLanguage(code), "simple"));
   } else {
@@ -63,7 +79,6 @@ export function account(mode = "login", message) {
     picker.setAttribute("aria-label", t("language"));
     $("actions").replaceChildren(picker);
   }
-  const blocked = ["proxy", "https", "offline", "storage", "cleared"].includes(message);
   const box = el("section", { class: "account" },
     el("img", { class: "art", src: "/groceries.svg", alt: "" }),
     el("h1", {}, t(blocked ? message : mode)));
@@ -80,7 +95,7 @@ export function account(mode = "login", message) {
         } finally {
           skip.disabled = false;
         }
-      }, "secondary");
+      }, "simple");
       box.append(skip);
     } else {
       box.append(button(t(mode === "login" ? "forgot" : "signIn"),
