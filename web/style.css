@@ -167,6 +167,10 @@ dialog::backdrop { background: #071e1866; backdrop-filter: blur(4px); }
 .stack { border-radius: 14px; }
 .stack > :not(:first-child) { border-top: 1px solid var(--line); }
 .menu { display: flex; width: 100%; justify-content: start; padding: 10px 13px; min-height: 52px; text-align: left; font-size: .94rem; }
+.stack > .menu:first-child, .category-setting:first-child > .menu { border-start-start-radius: 13px; }
+.stack > .menu:last-child, .category-setting:last-child > .menu { border-end-start-radius: 13px; }
+.stack > .menu:first-child { border-start-end-radius: 13px; }
+.stack > .menu:last-child { border-end-end-radius: 13px; }
 .menu > svg { color: var(--muted); width: 19px; }
 .menu > span:not(.badge) { flex: 1; }
 .check, .chips { display: flex; gap: 9px; align-items: center; }
@@ -177,7 +181,9 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; }
 .stat strong { flex: none; }
 summary { cursor: pointer; color: var(--brand); font-weight: 600; }
 @media (hover: hover) {
-  .tool:hover, .option:hover, .amount:hover, .menu:hover { background: var(--soft); border-radius: 13px; }
+  .tool:hover, #actions .tool:hover, .menu:hover { background: var(--soft); }
+  .sheet-head .tool:last-child:hover { background: var(--tint); }
+  .option:hover, .amount:hover { background: var(--soft); border-radius: 13px; }
   .check-item:hover .circle { background: var(--tint); border-color: var(--brand); color: var(--brand); }
   .check-item:hover .circle svg { opacity: 1; }
   .primary:hover, #add:hover { filter: brightness(1.1); }
