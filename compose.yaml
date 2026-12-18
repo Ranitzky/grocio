@@ -1,7 +1,10 @@
 services:
   grocio:
-    image: grocio:local
-    build: .
+    # Prebuilt public image (linux/amd64 + linux/arm64), published by
+    # .github/workflows/publish-image.yml. Pin with GROCIO_VERSION=1.2.3
+    # or GROCIO_VERSION=sha-xxxxxxx. Build locally instead with:
+    #   docker build -t grocio:local .
+    image: ghcr.io/ranitzky/grocio:${GROCIO_VERSION:-latest}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8070}:8070"
     environment:

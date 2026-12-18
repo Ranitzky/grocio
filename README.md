@@ -6,11 +6,20 @@ The Go server embeds HTML, CSS, JavaScript modules, icons and the service worker
 
 ## Run with Docker
 
-Build and run locally with Docker Compose.
+Run the prebuilt public image from the GitHub Container Registry (multi-arch `linux/amd64` and `linux/arm64`, no login required) with Docker Compose. Compose pulls the image if it is missing:
 
 ```sh
-docker compose up --build -d
+docker compose up -d
 ```
+
+To update to the latest build, pull it explicitly and recreate the container:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+The image is tagged `latest` (current `main`), `sha-<short-commit>` (exact commit) and, for release tags such as `v1.2.3`, `1.2.3` and `1.2`. Pin a version with `GROCIO_VERSION=1.2.3` or `GROCIO_VERSION=sha-xxxxxxx`, for example in `.env`. To build the image from this checkout instead, run `docker build -t grocio:local .` and point `image:` in `compose.yaml` at that local tag.
 
 Open [localhost:8070](http://localhost:8070) or [127.0.0.1:8070](http://127.0.0.1:8070) on the Docker host. Compose publishes the port on `127.0.0.1` by default, which allows local HTTP access. Use `PORT` to change the host port. Use HTTPS through a reverse proxy when accessing Grocio from other devices or via a domain name. A non-loopback `BIND_ADDRESS` also requires HTTPS.
 
@@ -90,7 +99,7 @@ npm run test:e2e
 
 The browser tests use isolated Go processes and temporary SQLite databases. They cover mobile and desktop Chromium and WebKit. The performance test checks the compressed asset budget of 100 KiB and a 100 ms p95 target for search and checking off items with 1,000 products, 100 open items and delayed writes. Run it separately with `npm run test:perf -- --no-deps`. Measurements depend on the machine.
 
-The manual GitHub Actions workflow builds private test images for Linux AMD64 and ARM64 at `ghcr.io/ranitzky/grocio:sha-<short-commit>` after checks. It does not publish `latest` or release tags. Keep the package private in GHCR.
+Every push to `main` and every `v*` tag builds and publishes the multi-arch image (Linux AMD64 and ARM64) at `ghcr.io/ranitzky/grocio` after the checks pass, with the tags described above. The workflow can also be started manually (Actions → Publish Docker Image) for a single-branch build, which only adds a `sha-…` tag. Because the repository is public, the GHCR package is public as well, so anyone can pull the image without signing in. No secrets are needed: the workflow publishes with the built-in `GITHUB_TOKEN` (`packages: write`).
 
 ## License
 
