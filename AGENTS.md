@@ -1,16 +1,37 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
-`src/` contains the application. `src/App.tsx` holds the main UI flow, `src/lib/grocio.ts` contains shopping-list and persistence logic, `src/data/catalog.ts` stores seeded catalog data, and `src/test/setup.ts` configures Vitest helpers. Keep new reusable types in `src/types.ts` or a nearby module instead of embedding large inline shapes. End-to-end coverage lives in `e2e/`, while build output goes to `dist/` and Playwright artifacts to `test-results/`; treat both as generated files.
+## Local development
 
-## Build, Test, and Development Commands
-Use `npm run dev` to start the Vite dev server. Use `npm run build` before merging; it runs both TypeScript project checks and the production Vite build. Use `npm test` for the Vitest suite in `jsdom`. Use `npm run test:e2e` for Playwright browser flows against the local app. Example: `npm run dev -- --host 127.0.0.1 --port 4173`.
+Run commands from the repository root. Builds require Go 1.26+, CGO, and a C compiler. Playwright also requires Node.js and npm. Set it up with `npm ci` and `npx playwright install chromium webkit`.
 
-## Coding Style & Naming Conventions
-Match the existing TypeScript + React style: 2-space indentation, semicolons, and double-quoted imports. Use `PascalCase` for components (`GrocioLogo.tsx`), `camelCase` for functions and helpers (`loadStoredTheme`), and descriptive type names (`ProductFormState`). Keep tests close to the feature when practical, and prefer small pure helpers in `src/lib/` over growing `App.tsx`. User-facing copy is currently German; keep wording and accessibility labels consistent unless the feature intentionally changes language.
+| Task | Command |
+| --- | --- |
+| Start the app at `http://127.0.0.1:8070` | `npm run dev` |
+| Use a separate port and database directory | `PORT=8071 GROCIO_DATA=./data/dev-8071 npm run dev` |
+| Build `bin/grocio` | `npm run build` |
+| Run vet, Go tests, and build | `npm run check` |
+| Run Go tests | `npm test` |
+| Run one Go test | `go test -run '^TestLocaleCoverage$' ./...` |
+| Run the Go race detector | `go test -race ./...` |
+| Run all Playwright projects | `npm run test:e2e` |
+| Run one Playwright spec in Chromium | `npm run test:e2e -- --project=desktop-chromium e2e/app/shopping-list.spec.ts` |
+| Run only the performance test | `npm run test:perf -- --no-deps` |
+| Start the published Docker image locally | `docker compose up -d` |
 
-## Testing Guidelines
-Write unit and interaction tests with Vitest and Testing Library in `*.test.tsx` files under `src/`. Name Playwright specs `*.spec.ts` under `e2e/`. There is no explicit coverage gate, so cover the behavior you change: logic in Vitest, cross-screen or browser-state flows in Playwright. Clear or seed `localStorage` in tests when state persistence matters.
+The dev server stores data in `./data` by default. Restart it after editing embedded web assets. If an updated service worker is waiting, close all app tabs before reopening. `npm run test:e2e` builds the binary before Playwright starts isolated servers and SQLite databases. See the [README](README.md#run-with-docker) for Docker, HTTPS, and deployment configuration.
+
+## Source entry points
+
+- Go startup and routes in [server.go](server.go), SQLite persistence in [store.go](store.go), and domain types in [model.go](model.go).
+- Browser UI in [web/app.js](web/app.js) and [web/settings.js](web/settings.js), offline sync in [web/sync.js](web/sync.js) and [web/sw.js](web/sw.js).
+- Starter data in [catalog.json](catalog.json), translations in [web/locales/](web/locales/), and browser specs in [e2e/](e2e/).
+
+## Coding and testing
+
+- Match the surrounding Go and JavaScript style. Use English for source comments and documentation, and keep localized copy and accessibility labels consistent.
+- Cover server logic in Go tests and browser flows in Playwright. Keep test state isolated.
+- Run `npm test` and `npm run test:e2e` before pushing. Run `npm run build` before merging.
+- Update the English README for relevant feature changes.
 
 ## Commit & Pull Request Guidelines
 Recent commits use short, imperative subjects such as `Add Playwright e2e tests with deterministic seed data` and `Refine dark mode and category header styles`. Follow that format, keep each commit focused, and avoid mixing refactors with behavior changes. Pull requests should summarize the user-visible change, note test coverage, link the relevant issue when applicable, and include screenshots or short recordings for UI updates.
