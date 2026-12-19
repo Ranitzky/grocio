@@ -1,5 +1,5 @@
 import { t, lang, label, quantity, units, formatAmount, normalize, searchTerms } from "./i18n.js";
-import { $, el, button, tool, field, select, form, submit, show, close, toast, report, icon, attempt } from "./ui.js";
+import { $, el, button, tool, field, select, form, submit, show, close, toast, hideToast, clearToast, report, icon, attempt } from "./ui.js";
 import { init, signed, state, pending, online, reconnect, items, key, byKey, edit, rowKey,
   round, uuid, conflicts, conflictGroups, resolveGroup } from "./sync.js";
 import { settings, account, badge, saveFreeText } from "./settings.js";
@@ -8,6 +8,7 @@ const query = $("query");
 const picker = $("picker");
 const folded = new Set();
 const history = [];
+let undoTimer;
 let offlineReady = false;
 let catalog = new Map();
 let visible = [];
@@ -44,6 +45,11 @@ function checkedChanges(changes) {
   }
 }
 
+function pruneHistory() {
+  const now = Date.now();
+  while (history.length && history[0].expires <= now) history.shift();
+}
+
 async function commit(changes, title) {
   checkedChanges(changes);
   const names = Object.fromEntries(changes.map(c => [rowKey(c), nameOf(c.after || c.before)]));
@@ -51,22 +57,26 @@ async function commit(changes, title) {
   if (!title) return;
   history.push({ title, expires: Date.now() + 6000, op });
   showUndo();
-  setTimeout(showUndo, 6020);
 }
 
 function showUndo() {
-  while (history.length && history[0].expires <= Date.now()) history.shift();
+  clearTimeout(undoTimer);
+  pruneHistory();
   const entry = history.at(-1);
   if (!entry) {
-    if ($("toast").querySelector("button")) $("toast").replaceChildren();
+    if ($("toast").querySelector("button")) hideToast();
     return;
   }
+  const remaining = entry.expires - Date.now();
   toast(el("span", {}, entry.title), button(t("undo"), async () => {
-    history.pop();
+    const index = history.lastIndexOf(entry);
+    if (index < 0) return;
+    history.splice(index, 1);
     showUndo();
     const inverse = entry.op.changes.map(c => ({ before: c.after, after: c.before }));
     await commit(inverse);
-  }, "link"));
+  }, "link"), remaining);
+  undoTimer = setTimeout(showUndo, remaining + 20);
 }
 
 function editItem(row) {
@@ -210,11 +220,12 @@ function render() {
   $("list").hidden = $("dock").hidden = !active;
   if (!active) {
     lastList = lastActions = null;
+    clearTimeout(undoTimer);
     history.length = 0;
     rowNodes.clear();
     sectionNodes.clear();
     $("groups").replaceChildren();
-    $("toast").replaceChildren();
+    clearToast();
     query.value = "";
     hidePicker();
     return;
@@ -223,9 +234,10 @@ function render() {
   $("auth").replaceChildren();
   if (epoch !== state().epoch) {
     epoch = state().epoch;
+    clearTimeout(undoTimer);
     history.length = 0;
     folded.clear();
-    $("toast").replaceChildren();
+    clearToast();
   }
   indexCatalog();
   const status = !online() ? "offline" : pending() ? "pending" : offlineReady ? "ready" : "synced";
@@ -287,6 +299,7 @@ async function add(product, text) {
   query.value = "";
   suggestions();
   await commit([{ before: old, after }]);
+  pruneHistory();
   if (!history.length) toast(t("added") + " · " + nameOf(after));
 }
 function hidePicker() {
