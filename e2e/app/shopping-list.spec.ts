@@ -83,3 +83,42 @@ test("the search dock stays near the keyboard and fits short suggestion lists", 
     return Math.round(932 - box.y - box.height);
   }).toBe(52);
 });
+
+test("both toast variants fade out smoothly", async ({ page, server }) => {
+  await page.clock.install();
+  await setup(page, server);
+  const toast = page.locator("#toast");
+
+  // Simple toast fades out at the end of its 3-second lifetime.
+  await add(page, "Apple");
+  await expect(toast).toContainText("Added");
+  await expect(toast).not.toHaveClass(/\bfading\b/);
+  await page.clock.fastForward(2600);
+  await expect(toast).not.toHaveClass(/\bfading\b/);
+  await page.clock.fastForward(200);
+  await expect(toast).toHaveClass(/\bfading\b/);
+  await page.clock.fastForward(300);
+  await expect(toast).toBeHidden();
+  await expect(toast).toBeEmpty();
+
+  // Undo toast fades out at the end of its 6-second lifetime.
+  await row(page, "Apple").click();
+  await expect(btn(page, "Undo")).toBeVisible();
+  await expect(toast).not.toHaveClass(/\bfading\b/);
+  await page.clock.fastForward(5600);
+  await expect(toast).not.toHaveClass(/\bfading\b/);
+  await page.clock.fastForward(200);
+  await expect(toast).toHaveClass(/\bfading\b/);
+  await page.clock.fastForward(300);
+  await expect(btn(page, "Undo")).toHaveCount(0);
+  await expect(toast).toBeHidden();
+
+  // Clicking Undo fades out, and a new toast interrupts the fade cleanly.
+  await add(page, "Bread");
+  await row(page, "Bread").click();
+  await btn(page, "Undo").click();
+  await expect(toast).toHaveClass(/\bfading\b/);
+  await add(page, "Milk");
+  await expect(toast).not.toHaveClass(/\bfading\b/);
+  await expect(toast).toContainText("Added");
+});
