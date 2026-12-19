@@ -74,6 +74,7 @@ test("offline language changes translate built-ins and preserve renamed catalog 
 });
 
 test("hiding a catalog item preserves the shopping row, undo expires after six seconds", async ({ page, server }) => {
+  await page.clock.install();
   await setup(page, server);
   await add(page, "Coffee");
   await btn(page, "Settings").click();
@@ -87,9 +88,10 @@ test("hiding a catalog item preserves the shopping row, undo expires after six s
   await expect(page.locator(".option.free")).toHaveCount(1);
   await page.locator("#query").press("Escape");
   await expect(row(page,"Coffee")).toBeVisible();
-  await page.clock.install();
   await row(page, "Coffee").click();
   await expect(btn(page, "Undo")).toBeVisible();
-  await page.clock.fastForward(6100);
+  await page.clock.fastForward(3500);
+  await expect(btn(page, "Undo")).toBeVisible();
+  await page.clock.fastForward(2600);
   await expect(btn(page, "Undo")).toHaveCount(0);
 });
