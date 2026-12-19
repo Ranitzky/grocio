@@ -49,7 +49,7 @@ function passwordForm(mode) {
 
 export function account(mode = "login", message) {
   if (signed()) return;
-  close();
+  close(true);
   const blocked = ["proxy", "https", "offline", "storage", "cleared"].includes(message);
   if (!blocked && mode === "setup" && !localStorage.getItem("grocio.onboarding")) {
     $("actions").replaceChildren();

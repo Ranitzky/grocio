@@ -42,7 +42,7 @@
 * { box-sizing: border-box; }
 [hidden], :empty:is([role=alert], #toast) { display: none !important; }
 body, h1, h2, h3, ul, p { margin: 0; padding: 0; }
-body:has(dialog[open]) { overflow: hidden; }
+body:has(dialog[open]:not([data-state=closing])) { overflow: hidden; }
 button, input, select { font: inherit; color: inherit; min-width: 0; }
 button {
   background: transparent;
@@ -161,13 +161,54 @@ input::placeholder { opacity: 1; color: var(--muted); }
 .danger, [role=alert] { color: var(--warn); }
 .simple { color: var(--brand); font-size: .92rem; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; font-weight: 580; min-width: 0; overflow-wrap: anywhere; }
-dialog { background: var(--paper); color: var(--ink); width: min(500px, calc(100vw - 32px)); max-width: none; max-height: min(88dvh, var(--visible) - 16px); border: none; border-radius: 24px; padding: 0; box-shadow: var(--shadow); }
+#scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #071e1866;
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  transition: opacity .32s cubic-bezier(.32, .72, 0, 1);
+}
+body:has(dialog[data-sheet=settings][open]:not([data-state=closing])) #scrim { opacity: 1; }
+dialog { background: var(--paper); color: var(--ink); width: min(500px, calc(100vw - 32px)); max-width: none; max-height: min(88dvh, var(--visible) - 16px); border: none; border-radius: 24px; padding: 0; box-shadow: var(--shadow); overscroll-behavior: contain; }
 dialog::backdrop { background: #071e1866; backdrop-filter: blur(4px); }
-.sheet-head { padding: 12px 14px 12px 20px; gap: 6px; position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); }
+dialog[data-sheet=settings] {
+  position: fixed;
+  z-index: 20;
+  inset: calc(8px + env(safe-area-inset-top)) calc(max(0px, (100% - 740px) / 2) + var(--pad) - 14px) auto auto;
+  margin: 0;
+  max-height: min(88dvh, calc(var(--visible) - 16px - env(safe-area-inset-top)));
+  transition: box-shadow .2s ease;
+}
+dialog[data-sheet=settings][data-animating] { background: transparent; box-shadow: none; overflow: hidden; }
+dialog[data-sheet=settings][data-state=closing] { pointer-events: none; }
+dialog[data-sheet=settings]::backdrop { background: transparent; backdrop-filter: none; }
+.sheet-fill {
+  display: none;
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  margin: -160px 0 0 -160px;
+  border-radius: 50%;
+  background: var(--paper);
+  pointer-events: none;
+  will-change: transform;
+}
+dialog[data-sheet=settings][data-animating] .sheet-fill { display: block; }
+.sheet-head { padding: 12px 14px 12px 20px; gap: 6px; position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); transition: border-bottom-color .18s ease; }
+dialog[data-sheet=settings][data-animating] .sheet-head { background: transparent; border-bottom-color: transparent; }
+dialog[data-sheet=settings][data-animating] :is(h2, .sheet-content) { will-change: transform, opacity; }
 .sheet-head h2 { flex: 1; overflow-wrap: anywhere; }
 .sheet-head .tool:first-child { margin-left: -12px; }
-.sheet-head .tool:last-child { background: var(--soft); min-width: 36px; min-height: 36px; }
-.sheet-content { padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); }
+.sheet-head .sheet-close { position: relative; background: var(--soft); min-width: 36px; min-height: 36px; }
+.sheet-close svg:nth-child(2) { display: none; }
+dialog[data-sheet=settings] .sheet-head .sheet-close { min-width: 44px; min-height: 44px; border: 1px solid var(--line); }
+dialog[data-sheet=settings] .sheet-head .sheet-close svg { position: absolute; }
+dialog[data-sheet=settings] .sheet-head .sheet-close svg:nth-child(2) { display: block; opacity: 0; transform: rotate(90deg) scale(.55); }
+.sheet-content { position: relative; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); }
 .sheet-content h3 { margin-top: 7px; margin-bottom: -6px; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .stack { border-radius: 14px; }
@@ -201,10 +242,23 @@ summary { cursor: pointer; color: var(--brand); font-weight: 600; }
   .row { margin: 0 14px; }
   dialog { width: 100%; margin: auto auto var(--inset, 0); border-radius: 22px 22px 0 0; }
   .sheet-content { padding-inline: 16px; }
+  dialog[data-sheet=settings] {
+    inset: 0 0 auto 0;
+    height: var(--visible);
+    max-height: var(--visible);
+    margin: 0;
+    border-radius: 0;
+  }
+  #scrim { background: #071e1844; backdrop-filter: none; }
+  dialog[data-sheet=settings] .sheet-head { padding: calc(12px + env(safe-area-inset-top)) var(--pad) 13px; }
+  dialog[data-sheet=settings] .sheet-content { padding-inline: var(--pad); }
 }
 @media (max-width: 360px) {
   .status svg { display: none; }
   .status { max-width: 74px; }
   .pair { grid-template-columns: 1fr; }
   .amount { max-width: 110px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #scrim { transition: none; }
 }
