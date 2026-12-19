@@ -243,12 +243,31 @@ dialog.addEventListener("click", e => {
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) close();
   }
 });
-let timer;
-export function toast(text, action) {
+const TOAST_FADE = 300;
+let toastTimer;
+let fadeTimer;
+export function clearToast() {
+  clearTimeout(toastTimer);
+  clearTimeout(fadeTimer);
   const box = $("toast");
-  clearTimeout(timer);
+  box.classList.remove("fading");
+  box.replaceChildren();
+}
+export function hideToast() {
+  clearTimeout(toastTimer);
+  const box = $("toast");
+  if (!box.childNodes.length || box.classList.contains("fading")) return;
+  box.classList.add("fading");
+  clearTimeout(fadeTimer);
+  fadeTimer = setTimeout(clearToast, TOAST_FADE);
+}
+export function toast(text, action, duration = 3000) {
+  const box = $("toast");
+  clearTimeout(toastTimer);
+  clearTimeout(fadeTimer);
+  box.classList.remove("fading");
   box.replaceChildren(text, ...(action ? [action] : []));
-  if (!action) timer = setTimeout(() => box.replaceChildren(), 3000);
+  if (duration > 0) toastTimer = setTimeout(hideToast, Math.max(0, duration - TOAST_FADE));
 }
 export function report(error) {
   const message = error.status >= 500 ? t("failure") : error instanceof TypeError ? t("onlineOnly") : t(error.message);
