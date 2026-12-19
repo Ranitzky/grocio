@@ -67,6 +67,10 @@ test("offline language changes translate built-ins and preserve renamed catalog 
   await page.locator(".option", { hasText: "Zahnpasta" }).click();
   await expect(page.locator(".group-name", { hasText: "Körperpflege" })).toBeVisible();
   await expect(btn(page, "Artikel bearbeiten · Zahnpasta · 2 Stk.")).toBeVisible();
+  await query.fill("Adhesive bandages");
+  await page.locator(".option", { hasText: "Pflaster" }).click();
+  await expect(page.locator(".group-name", { hasText: "Gesundheit & Apotheke" })).toBeVisible();
+  await expect(btn(page, "Artikel bearbeiten · Pflaster · 1 Packung")).toBeVisible();
 });
 
 test("hiding a catalog item preserves the shopping row, undo expires after six seconds", async ({ page, server }) => {
@@ -77,7 +81,7 @@ test("hiding a catalog item preserves the shopping row, undo expires after six s
   await btn(page, "Coffee pack").click();
   await page.getByLabel("Hide from suggestions").check();
   await btn(page, "Save").click();
-  await expect(page.locator(".menu", { hasText: "Coffee" })).toContainText("Hidden");
+  await expect(page.locator(".menu").filter({ has: page.getByText("Coffee", { exact: true }) })).toContainText("Hidden");
   await btn(page, "Close").click();
   await page.locator("#query").fill("Coffee");
   await expect(page.locator(".option.free")).toHaveCount(1);
