@@ -64,7 +64,11 @@ func token() string {
 var identifier = regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$")
 var units = []string{"pc", "pack", "kg", "g", "l", "ml"}
 var colors = []string{"sage", "peach", "sky", "honey", "lilac", "teal"}
-var icons = []string{"leaf", "apple", "milk", "bread", "jar", "home", "basket"}
+var icons = []string{
+	"leaf", "apple", "milk", "bread", "fish", "fridge", "snowflake",
+	"jar", "chili", "whisk", "bowl", "cookie", "mug", "bottle",
+	"broom", "soap", "medkit", "pacifier", "paw", "home", "basket",
+}
 
 func validText(s string) bool {
 	return s != "" && strings.TrimSpace(s) == s && utf8.RuneCountInString(s) <= 120 && strings.IndexFunc(s, unicode.IsControl) < 0
