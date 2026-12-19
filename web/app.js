@@ -315,20 +315,43 @@ window.addEventListener("grocio", render);
 window.addEventListener("account", e => account(e.detail.setup ? "setup" : "login", e.detail.error));
 window.addEventListener("unhandledrejection", e => report(e.reason));
 
+let fullHeight = 0;
+let viewportWidth = 0;
+
+function isTextInput(node) {
+  return Boolean(node && (node.isContentEditable || node.tagName === "TEXTAREA" ||
+    (node.tagName === "INPUT" && !/^(checkbox|radio|button|submit|reset|file|range|color)$/i.test(node.type))));
+}
+
 function fitKeyboard() {
   if (!window.visualViewport) return;
   const viewport = window.visualViewport;
-  const hiddenHeight = innerHeight - viewport.height;
+  const root = document.documentElement;
+  const width = Math.round(viewport.width);
+  const editing = isTextInput(document.activeElement);
+  const layoutHeight = Math.max(innerHeight, viewport.height);
+  if (width !== viewportWidth) {
+    viewportWidth = width;
+    fullHeight = layoutHeight;
+  } else if (layoutHeight > fullHeight || (!editing && !root.hasAttribute("data-keyboard"))) {
+    fullHeight = layoutHeight;
+  }
+  const hiddenHeight = Math.max(0, innerHeight - viewport.height);
+  const shrunkHeight = Math.max(hiddenHeight, editing ? fullHeight - viewport.height : 0);
   const offset = Math.max(0, hiddenHeight - viewport.offsetTop);
-  const style = document.documentElement.style;
+  // Treat both visual-only and resizes-content keyboard shrinks as an open keyboard.
+  const keyboard = Math.abs(viewport.scale - 1) < 0.02 && shrunkHeight > 100;
+  const style = root.style;
   style.setProperty("--inset", offset + "px");
   style.setProperty("--visible", viewport.height + "px");
-  // Safari can keep the home indicator inset while the keyboard covers that area.
-  if (viewport.scale === 1 && hiddenHeight > 100) style.setProperty("--dock-safe-bottom", "0px");
-  else style.removeProperty("--dock-safe-bottom");
+  style.setProperty("--viewport-bottom", Math.max(0, viewport.offsetTop) + viewport.height + "px");
+  root.toggleAttribute("data-keyboard", keyboard);
 }
 window.visualViewport?.addEventListener("resize", fitKeyboard);
 window.visualViewport?.addEventListener("scroll", fitKeyboard);
+window.addEventListener("resize", fitKeyboard);
+document.addEventListener("focusin", () => requestAnimationFrame(fitKeyboard));
+document.addEventListener("focusout", () => requestAnimationFrame(fitKeyboard));
 fitKeyboard();
 if (window.isSecureContext && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then(() => {

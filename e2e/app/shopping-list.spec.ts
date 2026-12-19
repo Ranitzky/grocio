@@ -54,7 +54,7 @@ test("the search dock stays near the keyboard and fits short suggestion lists", 
   const pickerBox = (await picker.boundingBox())!;
   const searchBox = (await searchbar.boundingBox())!;
   const freeBox = (await free.boundingBox())!;
-  expect.soft(417 - searchBox.y - searchBox.height, "gap above the keyboard").toBe(18);
+  expect.soft(417 - searchBox.y - searchBox.height, "gap above the keyboard").toBe(8);
   expect.soft(freeBox.y + freeBox.height, "free-text row fits inside the picker")
     .toBeLessThanOrEqual(pickerBox.y + pickerBox.height);
 
@@ -64,15 +64,22 @@ test("the search dock stays near the keyboard and fits short suggestion lists", 
   expect((await searchbar.boundingBox())!.y).toBe(searchBox.y);
   await expect.poll(() => picker.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
 
-  await query.press("Escape");
+  // Also model browsers that shrink the layout viewport with the keyboard (interactive-widget=resizes-content).
   await page.evaluate(() => {
-    const viewport = window.visualViewport!;
-    Object.defineProperties(viewport, {
-      height: { configurable: true, value: innerHeight },
-      offsetTop: { configurable: true, value: 0 },
-    });
-    viewport.dispatchEvent(new Event("resize"));
+    const viewport = window.visualViewport as unknown as Record<string, unknown>;
+    delete viewport.height;
+    delete viewport.offsetTop;
   });
-  const restored = (await searchbar.boundingBox())!;
-  expect(932 - restored.y - restored.height).toBe(52);
+  await page.setViewportSize({ width: 430, height: 517 });
+  await expect.poll(async () => {
+    const box = (await searchbar.boundingBox())!;
+    return Math.round(517 - box.y - box.height);
+  }, { message: "gap above keyboard after layout resize" }).toBe(8);
+
+  await query.press("Escape");
+  await page.setViewportSize({ width: 430, height: 932 });
+  await expect.poll(async () => {
+    const box = (await searchbar.boundingBox())!;
+    return Math.round(932 - box.y - box.height);
+  }).toBe(52);
 });
