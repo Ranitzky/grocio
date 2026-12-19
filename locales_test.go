@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"reflect"
+	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -13,10 +15,18 @@ func TestLocaleCoverage(t *testing.T) {
 	for _, p := range s.Products {
 		categoryProducts[p.Category]++
 	}
+	categoryIcons := map[string]string{}
 	for _, c := range s.Categories {
 		if categoryProducts[c.ID] == 0 {
 			t.Errorf("category %q has no starter products", c.ID)
 		}
+		if c.Icon == "basket" {
+			t.Errorf("category %q reuses fallback icon %q", c.ID, c.Icon)
+		}
+		if prev, exists := categoryIcons[c.Icon]; exists {
+			t.Errorf("category %q reuses icon %q already assigned to %q", c.ID, c.Icon, prev)
+		}
+		categoryIcons[c.Icon] = c.ID
 	}
 	s.eachLabel(func(l *Label) {
 		if ids[l.ID] || l.Builtin != l.ID {
@@ -42,11 +52,43 @@ func TestLocaleCoverage(t *testing.T) {
 				t.Errorf("%s: missing message %q", code, key)
 			}
 		}
+		for _, icon := range icons {
+			if !validText(locale.Messages[icon]) {
+				t.Errorf("%s: missing or invalid icon label %q", code, icon)
+			}
+		}
 		for id := range ids {
 			if !validText(locale.Catalog[id]) {
 				t.Errorf("%s: missing or invalid catalog name for %q", code, id)
 			}
 		}
+	}
+}
+
+func TestCategoryIconShapes(t *testing.T) {
+	ui, err := web.ReadFile("web/ui.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := string(ui)
+	pickerSection := regexp.MustCompile(`(?s)export const categoryIcons = \[(.*?)\];`).FindStringSubmatch(source)
+	if len(pickerSection) != 2 {
+		t.Fatal("categoryIcons list missing from web/ui.js")
+	}
+	paths := map[string]string{}
+	for _, name := range icons {
+		if !strings.Contains(pickerSection[1], `"`+name+`"`) {
+			t.Errorf("web/ui.js: categoryIcons missing %q", name)
+		}
+		match := regexp.MustCompile(`(?m)^\s*` + regexp.QuoteMeta(name) + `:\s*"([^"]+)"`).FindStringSubmatch(source)
+		if len(match) != 2 {
+			t.Errorf("web/ui.js: missing SVG shape for icon %q", name)
+			continue
+		}
+		if prev, exists := paths[match[1]]; exists {
+			t.Errorf("web/ui.js: icon %q duplicates SVG path of %q", name, prev)
+		}
+		paths[match[1]] = name
 	}
 }
 

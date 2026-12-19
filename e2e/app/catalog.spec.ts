@@ -7,10 +7,14 @@ test("language and appearance persist, catalog follows the store order", async (
   await page.getByLabel("Language").selectOption("de");
   await page.getByLabel("Farbschema").selectOption("dark");
   await btn(page, /^Kategorien \d+$/).click();
+  const paths = await page.locator(".category-setting .badge path").evaluateAll(nodes => nodes.map(n => n.getAttribute("d")));
+  expect(paths.length).toBeGreaterThan(1);
+  expect(new Set(paths).size).toBe(paths.length);
   await btn(page, "Nach oben · Obst").click();
   await expect(page.locator(".category-setting").first()).toContainText("Obst");
   await btn(page, "Neue Kategorie").click();
   await page.getByLabel("Name", { exact: true }).fill("Wochenmarkt");
+  await page.getByRole("combobox", { name: "Symbol", exact: true }).selectOption("paw");
   await btn(page, "Speichern").click();
   await expect(page.locator(".category-setting").last()).toContainText("Wochenmarkt");
   await page.keyboard.press("Escape");

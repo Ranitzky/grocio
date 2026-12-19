@@ -1,5 +1,5 @@
 import { t, lang, languages, label, theme, preferences, units, normalize, searchTerms } from "./i18n.js";
-import { $, el, button, tool, icon, field, select, form, submit, show, close, back, refreshPanel, toast, report } from "./ui.js";
+import { $, el, button, tool, icon, categoryIcons, field, select, form, submit, show, close, back, refreshPanel, toast, report } from "./ui.js";
 import { api, state, proxy, hasPassword, signed, accept, online, pending, reconnect, logout, uuid, networkError } from "./sync.js";
 import { download, importer } from "./transfer.js";
 
@@ -204,7 +204,7 @@ function editor(type, original, free) {
   const category = select(base.categories.map(c => [c.id, label(c)]), original?.category);
   const unit = select(units, original?.unit || free?.unit);
   const color = select(["sage","peach","sky","honey","lilac","teal"], original?.color);
-  const symbol = select(["basket","leaf","apple","bread","milk","jar","home"], original?.icon);
+  const symbol = select(categoryIcons, original?.icon);
   const title = original ? t(type) : t(product ? "newProduct" : "newCategory");
   return [title, form(async () => {
     const value = name.value.trim();
