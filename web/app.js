@@ -232,7 +232,7 @@ function render() {
   if (lastActions !== status + lang) {
     lastActions = status + lang;
     $("actions").replaceChildren(button(icon("cloud"), () => reconnect(), "status " + status, t(status)),
-      tool("settings", () => { query.blur(); show(settings); }));
+      tool("settings", () => { query.blur(); show(settings, false, "settings"); }));
   }
   $("heading").textContent = t("list");
   query.placeholder = t("search");

@@ -70,26 +70,152 @@ export const submit = title => el("button", { class: "primary", type: "submit" }
 
 const dialog = $("panel");
 let screens = [];
-export function show(render, replace = false) {
+let activeAnims = [];
+let sheetFill, backButton, titleNode, closeButton, sheetBody;
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function stopAnimations() {
+  for (const anim of activeAnims) anim.cancel();
+  activeAnims = [];
+  delete dialog.dataset.state;
+  delete dialog.dataset.animating;
+  dialog.removeAttribute("aria-hidden");
+  dialog.inert = false;
+}
+function animateSettings(opening) {
+  stopAnimations();
+  if (reducedMotion() || !dialog.animate) {
+    if (!opening) dialog.close();
+    return;
+  }
+  const scrollTop = dialog.scrollTop;
+  if (!opening) {
+    dialog.close();
+    dialog.dataset.state = "closing";
+    dialog.setAttribute("aria-hidden", "true");
+    dialog.inert = true;
+    dialog.show();
+    dialog.scrollTop = scrollTop;
+  }
+  const d = dialog.getBoundingClientRect();
+  const c = closeButton.getBoundingClientRect();
+  const cx = c.left - d.left + c.width / 2;
+  const cy = c.top - d.top + c.height / 2;
+  const radius = Math.ceil(Math.hypot(Math.max(cx, d.width - cx), Math.max(cy, d.height - cy)));
+  const minScale = 22 / 160;
+  const maxScale = radius / 160;
+  const paper = getComputedStyle(dialog).backgroundColor;
+  const soft = getComputedStyle(closeButton).backgroundColor;
+  sheetFill.style.left = cx + "px";
+  sheetFill.style.top = (cy + dialog.scrollTop) + "px";
+  dialog.dataset.animating = "1";
+  const circleEase = "cubic-bezier(.4, 0, .2, 1)";
+  const iconEase = "cubic-bezier(.32, .72, 0, 1)";
+  const [closeSvg, gearSvg] = closeButton.querySelectorAll("svg");
+  if (opening) {
+    activeAnims = [
+      sheetFill.animate([
+        { transform: `scale(${minScale})` },
+        { transform: `scale(${maxScale})` },
+      ], { duration: 360, easing: circleEase }),
+      closeButton.animate([{ backgroundColor: paper }, { backgroundColor: soft }], { duration: 240, easing: "ease-out" }),
+      gearSvg.animate([
+        { opacity: 1, transform: "rotate(0deg) scale(1)" },
+        { opacity: 0, transform: "rotate(90deg) scale(.55)" },
+      ], { duration: 220, easing: iconEase }),
+      closeSvg.animate([
+        { opacity: 0, transform: "rotate(-90deg) scale(.55)" },
+        { opacity: 1, transform: "rotate(0deg) scale(1)" },
+      ], { duration: 260, easing: "cubic-bezier(.22, 1, .36, 1)" }),
+      ...[titleNode, sheetBody].map(node => node.animate([
+        { opacity: 0, transform: "translate3d(0, 10px, 0)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+      ], { duration: 270, delay: 90, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "backwards" })),
+    ];
+    activeAnims[0].onfinish = stopAnimations;
+  } else {
+    activeAnims = [
+      sheetFill.animate([
+        { transform: `scale(${maxScale})` },
+        { transform: `scale(${minScale})` },
+      ], { duration: 320, easing: circleEase, fill: "forwards" }),
+      closeButton.animate([{ backgroundColor: soft }, { backgroundColor: paper }], { duration: 260, easing: "ease-in-out", fill: "forwards" }),
+      closeSvg.animate([
+        { opacity: 1, transform: "rotate(0deg) scale(1)" },
+        { opacity: 0, transform: "rotate(-90deg) scale(.55)" },
+      ], { duration: 220, easing: iconEase, fill: "forwards" }),
+      gearSvg.animate([
+        { opacity: 0, transform: "rotate(90deg) scale(.55)" },
+        { opacity: 1, transform: "rotate(0deg) scale(1)" },
+      ], { duration: 260, easing: iconEase, fill: "forwards" }),
+      ...[backButton, titleNode, sheetBody].map(node => node.animate([
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+        { opacity: 0, transform: "translate3d(0, 8px, 0)" },
+      ], { duration: 150, easing: "ease-out", fill: "forwards" })),
+    ];
+    activeAnims[0].onfinish = () => {
+      stopAnimations();
+      dialog.close();
+    };
+  }
+}
+export function show(render, replace = false, sheet = "") {
+  const wasClosing = dialog.dataset.state === "closing";
+  if (wasClosing) {
+    stopAnimations();
+    if (dialog.open) dialog.close();
+  }
   if (replace) screens.pop();
+  if (!screens.length) {
+    if (sheet) dialog.dataset.sheet = sheet;
+    else delete dialog.dataset.sheet;
+  }
   screens.push(render);
   refreshPanel();
+  dialog.scrollTop = 0;
 }
 export function refreshPanel() {
   const render = screens.at(-1);
   if (!render) return;
   const [title, ...content] = render();
-  dialog.replaceChildren(el("header", { class: "sheet-head" },
-    screens.length > 1 ? tool("back", back) : null, el("h2", { id: "panel-title" }, title), tool("close", close)),
-    el("div", { class: "sheet-content" }, ...content, el("p", { id: "error", role: "alert" })));
-  if (!dialog.open) dialog.showModal();
+  if (!sheetBody) {
+    sheetFill = el("div", { class: "sheet-fill", "aria-hidden": "true" });
+    backButton = tool("back", back);
+    titleNode = el("h2", { id: "panel-title" });
+    closeButton = el("button", {
+      type: "button", class: "tool sheet-close", "aria-label": t("close"), onclick: () => attempt(close),
+    }, icon("close"), icon("settings"));
+    sheetBody = el("div", { class: "sheet-content" });
+    dialog.replaceChildren(sheetFill, el("header", { class: "sheet-head" }, backButton, titleNode, closeButton), sheetBody);
+  }
+  backButton.hidden = screens.length <= 1;
+  backButton.setAttribute("aria-label", t("back"));
+  titleNode.textContent = title;
+  closeButton.setAttribute("aria-label", t("close"));
+  sheetBody.replaceChildren(...content, el("p", { id: "error", role: "alert" }));
+  const opening = !dialog.open;
+  if (opening) {
+    dialog.showModal();
+    if (dialog.dataset.sheet === "settings") animateSettings(true);
+  }
   dialog.querySelector("[autofocus]")?.focus();
 }
-export function close() { screens = []; dialog.close(); }
+export function close(immediate = false) {
+  screens = [];
+  if (!dialog.open) return;
+  if (immediate || dialog.dataset.sheet !== "settings") {
+    stopAnimations();
+    dialog.close();
+    return;
+  }
+  if (dialog.dataset.state === "closing") return;
+  animateSettings(false);
+}
 export function back() {
   screens.pop();
-  if (screens.length) refreshPanel();
-  else close();
+  if (screens.length) {
+    refreshPanel();
+    dialog.scrollTop = 0;
+  } else close();
 }
 dialog.addEventListener("cancel", e => { e.preventDefault(); back(); });
 dialog.addEventListener("click", e => {
