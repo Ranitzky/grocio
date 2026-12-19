@@ -35,8 +35,8 @@ test("the search dock stays near the keyboard and fits short suggestion lists", 
     sheet.insertRule(":root { --dock-safe-bottom: 34px; }", sheet.cssRules.length);
   });
   const query = page.locator("#query");
-  await query.fill("Win");
-  const free = btn(page, "Add “Win”");
+  await query.fill("Wasc");
+  const free = btn(page, "Add “Wasc”");
   await expect(free).toBeVisible();
 
   // Model Safari keeping the layout viewport tall while the keyboard shrinks and pans the visual viewport.

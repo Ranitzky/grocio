@@ -9,12 +9,26 @@ import (
 func TestLocaleCoverage(t *testing.T) {
 	s := initialState()
 	ids := map[string]bool{}
+	categoryProducts := map[string]int{}
+	for _, p := range s.Products {
+		categoryProducts[p.Category]++
+	}
+	for _, c := range s.Categories {
+		if categoryProducts[c.ID] == 0 {
+			t.Errorf("category %q has no starter products", c.ID)
+		}
+	}
 	s.eachLabel(func(l *Label) {
 		if ids[l.ID] || l.Builtin != l.ID {
 			t.Errorf("invalid built-in key %q", l.ID)
 		}
 		ids[l.ID] = true
 	})
+	for pair, id := range legacyKeys {
+		if id == "" {
+			t.Errorf("ambiguous built-in translation pair %+v", pair)
+		}
+	}
 	messages := locales["en"].Messages
 	if len(messages) == 0 || locales["de"].Name == "" {
 		t.Fatal("missing default languages")
