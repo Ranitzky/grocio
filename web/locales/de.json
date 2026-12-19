@@ -2,6 +2,9 @@
   "name": "Deutsch",
   "messages": {
     "settings": "Einstellungen",
+    "about": "Über Grocio",
+    "build": "Build",
+    "buildUnknown": "Unbekannt",
     "close": "Schließen",
     "back": "Zurück",
     "language": "Sprache",
