@@ -85,7 +85,9 @@ test("the search dock stays near the keyboard and fits short suggestion lists", 
 });
 
 test("both toast variants fade out smoothly", async ({ page, server }) => {
-  await page.clock.install();
+  const start = new Date("2026-01-01T00:00:00Z");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start);
   await setup(page, server);
   const toast = page.locator("#toast");
 
@@ -93,11 +95,13 @@ test("both toast variants fade out smoothly", async ({ page, server }) => {
   await add(page, "Apple");
   await expect(toast).toContainText("Added");
   await expect(toast).not.toHaveClass(/\bfading\b/);
-  await page.clock.fastForward(2600);
+  await page.clock.runFor(2699);
   await expect(toast).not.toHaveClass(/\bfading\b/);
-  await page.clock.fastForward(200);
+  await page.clock.runFor(1);
   await expect(toast).toHaveClass(/\bfading\b/);
-  await page.clock.fastForward(300);
+  await page.clock.runFor(299);
+  await expect(toast).toHaveClass(/\bfading\b/);
+  await page.clock.runFor(1);
   await expect(toast).toBeHidden();
   await expect(toast).toBeEmpty();
 
@@ -105,11 +109,13 @@ test("both toast variants fade out smoothly", async ({ page, server }) => {
   await row(page, "Apple").click();
   await expect(btn(page, "Undo")).toBeVisible();
   await expect(toast).not.toHaveClass(/\bfading\b/);
-  await page.clock.fastForward(5600);
+  await page.clock.runFor(5699);
   await expect(toast).not.toHaveClass(/\bfading\b/);
-  await page.clock.fastForward(200);
+  await page.clock.runFor(1);
   await expect(toast).toHaveClass(/\bfading\b/);
-  await page.clock.fastForward(300);
+  await page.clock.runFor(299);
+  await expect(toast).toHaveClass(/\bfading\b/);
+  await page.clock.runFor(1);
   await expect(btn(page, "Undo")).toHaveCount(0);
   await expect(toast).toBeHidden();
 
@@ -118,7 +124,12 @@ test("both toast variants fade out smoothly", async ({ page, server }) => {
   await row(page, "Bread").click();
   await btn(page, "Undo").click();
   await expect(toast).toHaveClass(/\bfading\b/);
+  await page.clock.runFor(150);
+  await expect(toast).toHaveClass(/\bfading\b/);
   await add(page, "Milk");
+  await expect(toast).not.toHaveClass(/\bfading\b/);
+  await expect(toast).toContainText("Added");
+  await page.clock.runFor(200);
   await expect(toast).not.toHaveClass(/\bfading\b/);
   await expect(toast).toContainText("Added");
 });
