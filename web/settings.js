@@ -124,6 +124,7 @@ export async function saveCatalog(base, categories, products) {
 
 const menu = (name, image, action, suffix) => button(icon(image), action, "menu", el("span", {}, t(name)), suffix, icon("next"));
 const requireOnline = () => { if (!online()) throw new Error("onlineOnly"); };
+const buildID = document.querySelector('meta[name="grocio-build"]')?.content;
 
 export function settings() {
   const appearance = select(["system", "light", "dark"], theme, value => refreshLanguage(lang, value));
@@ -150,7 +151,9 @@ export function settings() {
         const protectedMode = hasPassword();
         await logout();
         account("login", external ? "proxy" : protectedMode ? "" : "cleared");
-      }))];
+      })),
+    el("h3", {}, t("about")),
+    el("small", {}, t("build") + " · ", buildID ? el("code", {}, buildID) : t("buildUnknown"))];
 }
 
 function products() {

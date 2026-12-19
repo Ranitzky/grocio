@@ -21,6 +21,10 @@ docker compose up -d
 
 Builds from `main` and stable releases update `latest`. Every build publishes a `sha-<short-commit>` tag for the exact commit, and release tags such as `v1.2.3` also publish `1.2.3` and `1.2`. Pin a published version with `GROCIO_VERSION=1.2.3` or `GROCIO_VERSION=sha-xxxxxxx`, for example in `.env`. If a pull returns `manifest unknown`, check the publish workflow and use a tag listed in its build output. To build the image from this checkout instead, run `docker build -t grocio:local .` and point `image:` in `compose.yaml` at that local tag.
 
+**Settings → About** shows the build ID of the app loaded in your browser, including when you are offline. Compare it with the `sha-…` tag alongside `latest` in the container registry. After an update, close all Grocio tabs and installed app windows, then reopen Grocio online so the new service worker can take over.
+
+Local Go builds use the checkout's commit and append `-dirty` when the working tree has changes. For a local Docker build from a clean checkout, pass `--build-arg GROCIO_REVISION="$(git rev-parse HEAD)"` to include the commit. Builds without revision metadata show **Unknown**.
+
 Open [localhost:8070](http://localhost:8070) or [127.0.0.1:8070](http://127.0.0.1:8070) on the Docker host. Compose binds the port to `127.0.0.1` by default, so direct access is limited to the host. Use `PORT` to change the host port.
 
 For phones and other devices on the LAN, use HTTPS through a reverse proxy. Grocio requires a secure browser context to start, and the service worker that opens the app offline needs one as well. Browsers make an exception for HTTP on `localhost`. Changing `BIND_ADDRESS` affects which interface accepts connections. Grocio still requires HTTPS for LAN access. See [MDN's explanation of secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).

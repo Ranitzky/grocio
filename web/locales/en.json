@@ -2,6 +2,9 @@
   "name": "English",
   "messages": {
     "settings": "Settings",
+    "about": "About",
+    "build": "Build",
+    "buildUnknown": "Unknown",
     "close": "Close",
     "back": "Back",
     "language": "Language",

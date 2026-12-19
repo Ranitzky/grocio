@@ -5,8 +5,9 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY *.go catalog.json ./
 COPY web ./web
+ARG GROCIO_REVISION
 RUN CGO_ENABLED=1 go build -trimpath -tags sqlite_omit_load_extension \
-      -ldflags="-s -w -linkmode external -extldflags -static" -o /grocio . && \
+      -ldflags="-s -w -linkmode external -extldflags -static -X main.buildRevision=${GROCIO_REVISION}" -o /grocio . && \
     mkdir -m 700 /data
 
 FROM scratch
