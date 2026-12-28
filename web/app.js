@@ -6,6 +6,8 @@ import { settings, account, badge, saveFreeText } from "./settings.js";
 
 const query = $("query");
 const picker = $("picker");
+const strip = $("suggestions");
+const cancel = $("cancel");
 const folded = new Set();
 const history = [];
 let undoTimer;
@@ -14,7 +16,6 @@ let catalog = new Map();
 let visible = [];
 let indexed;
 let epoch;
-let searching = false;
 
 function nameOf(item) { return item.text || label(catalog.get(item.id)); }
 function indexCatalog() {
@@ -250,6 +251,8 @@ function render() {
   query.placeholder = t("search");
   query.setAttribute("aria-label", t("search"));
   $("add").setAttribute("aria-label", t("add"));
+  previous.setAttribute("aria-label", t("previousSuggestions"));
+  next.setAttribute("aria-label", t("nextSuggestions"));
   const rows = items();
   $("count").textContent = rows.length + " " + t("open");
   $("review").hidden = !conflicts().length;
@@ -258,7 +261,7 @@ function render() {
   if (signature !== lastList) {
     lastList = signature;
     drawGroups(rows);
-    if (searching) suggestions();
+    if (document.activeElement === query) suggestions();
   }
 }
 
@@ -266,27 +269,62 @@ function exactMatch(term) {
   return visible.find(entry => entry.terms.includes(term))?.product;
 }
 
-function suggestions() {
-  if (!searching || !signed()) return;
-  const raw = query.value.trim();
-  const term = normalize(raw);
+function matches(raw, term, exact) {
+  const prefix = raw.toLowerCase();
+  const local = [];
   const hits = [];
   const rest = [];
   for (const { product, terms } of visible) {
-    if (terms.some(n => n.startsWith(term))) hits.push(product);
+    if (product === exact) continue;
+    // Prefer the displayed spelling (e.g. "Kä" for "Käse") before accent-insensitive translations.
+    if (!prefix || label(product).toLowerCase().startsWith(prefix)) local.push(product);
+    else if (terms.some(n => n.startsWith(term))) hits.push(product);
     else if (terms.some(n => n.includes(term))) rest.push(product);
+    if (local.length === 8) break;
   }
-  const results = [...hits, ...rest].slice(0, 8);
+  if (exact) local.unshift(exact);
+  return [...local, ...hits, ...rest].slice(0, 8);
+}
+
+function suggestions() {
+  if (!signed()) return;
+  const raw = query.value.trim();
+  const term = normalize(raw);
+  const exact = raw && exactMatch(term);
   const rows = items();
-  const options = results.map(p => {
+  const options = matches(raw, term, exact).map(p => {
     const cat = state().categories.find(c => c.id === p.category);
     const existing = rows.find(row => row.id === p.id && row.unit === p.unit);
-    return button(badge(cat), () => add(p), "option", el("span", {}, label(p)),
-      el("small", {}, existing ? quantity(existing) : t(p.unit)), icon("add"));
+    const option = button(badge(cat), () => add(p), "option", el("span", {}, label(p)),
+      existing && el("small", {}, quantity(existing)));
+    option.id = "suggestion-" + p.id;
+    option.title = label(p) + " · " + t(p.unit);
+    return option;
   });
-  if (raw && !exactMatch(term)) options.push(button(icon("add"), () => add(null, raw), "option free", t("add") + " “" + raw + "”"));
-  picker.replaceChildren(el("div", { class: "pick-head" }, el("h3", {}, t(raw ? "suggestions" : "quick")), tool("close", hidePicker)), ...options);
-  picker.hidden = false;
+  if (raw && !exact) options.push(button(icon("add"), () => add(null, raw), "option free",
+    el("span", {}, t("add") + " “" + raw + "”")));
+  // Keep the keyboard choice through live list updates, even if the catalog order changes.
+  const active = query.getAttribute("aria-activedescendant");
+  for (const option of options) {
+    if (!option.id) option.id = "free-text";
+    option.tabIndex = -1;
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", String(option.id === active));
+  }
+  picker.setAttribute("aria-label", t(raw ? "suggestions" : "quick"));
+  picker.replaceChildren(...options);
+  strip.hidden = !options.length;
+  query.setAttribute("aria-expanded", String(!strip.hidden));
+  if (active && !$(active)) query.removeAttribute("aria-activedescendant");
+  cancel.hidden = false;
+  cancel.setAttribute("aria-label", t(query.value ? "clearSearch" : "close"));
+  updateScrollButtons();
+}
+
+function refreshSearch(resetScroll = true) {
+  query.removeAttribute("aria-activedescendant");
+  if (resetScroll) picker.scrollLeft = 0;
+  suggestions();
 }
 
 async function add(product, text) {
@@ -295,30 +333,78 @@ async function add(product, text) {
   const after = old ? { ...old, amount: round(old.amount + 1) } :
     product ? { id: product.id, amount: 1, unit: product.unit } : { id: uuid(), text, amount: 1, unit: "pc" };
   folded.delete(product?.category || "");
-  query.focus();
+  const typed = !!query.value;
   query.value = "";
-  suggestions();
+  if (document.activeElement === query) refreshSearch(typed);
+  else query.focus({ preventScroll: true });
   await commit([{ before: old, after }]);
   pruneHistory();
-  if (!history.length) toast(t("added") + " · " + nameOf(after));
+  if (!history.length) toast(el("span", { class: "added" }, t("added") + " · " + nameOf(after)));
+  const node = rowNodes.get(key(after))?.node;
+  if (node) {
+    node.classList.add("added");
+    node.scrollIntoView({ block: "nearest" });
+  }
 }
 function hidePicker() {
-  searching = false;
-  picker.hidden = true;
+  strip.hidden = cancel.hidden = true;
+  query.setAttribute("aria-expanded", "false");
+  query.removeAttribute("aria-activedescendant");
   picker.replaceChildren();
-  query.blur();
 }
-query.addEventListener("focus", () => { searching = true; suggestions(); });
-query.addEventListener("input", suggestions);
-query.addEventListener("keydown", event => { if (event.key === "Escape") hidePicker(); });
-picker.addEventListener("pointerdown", event => { if (event.pointerType === "mouse") event.preventDefault(); });
-document.addEventListener("pointerdown", event => {
-  if (!$("dock").contains(event.target)) hidePicker();
+
+const previous = tool("back", () => picker.scrollBy(-picker.clientWidth, 0));
+const next = tool("next", () => picker.scrollBy(picker.clientWidth, 0));
+previous.tabIndex = next.tabIndex = -1;
+strip.prepend(previous);
+strip.append(next);
+function updateScrollButtons() {
+  if (strip.hidden) return;
+  strip.classList.toggle("overflow", picker.scrollWidth > strip.clientWidth);
+  previous.disabled = picker.scrollLeft < 1;
+  next.disabled = picker.scrollLeft + picker.clientWidth >= picker.scrollWidth - 1;
+}
+picker.addEventListener("scroll", updateScrollButtons);
+new ResizeObserver(updateScrollButtons).observe(picker);
+
+query.addEventListener("focus", () => refreshSearch());
+query.addEventListener("input", () => refreshSearch());
+query.addEventListener("blur", hidePicker);
+query.addEventListener("keydown", event => {
+  if (event.isComposing) return;
+  if (event.key === "Escape") return query.blur();
+  if (strip.hidden || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
+  event.preventDefault();
+  const options = [...picker.children];
+  const active = picker.querySelector("[aria-selected=true]");
+  const index = options.indexOf(active);
+  const down = event.key === "ArrowDown";
+  const selected = options[index + (down ? 1 : -1)] || (down ? options[0] : options.at(-1));
+  active?.setAttribute("aria-selected", "false");
+  selected.setAttribute("aria-selected", "true");
+  query.setAttribute("aria-activedescendant", selected.id);
+  selected.scrollIntoView({ block: "nearest", inline: "nearest" });
+});
+// Keep the keyboard open for suggestions. When checking off a row, collapsing
+// the strip on mousedown would move the last rows away from the pointer.
+$("shell").addEventListener("mousedown", event => {
+  if (document.activeElement === query && event.target.closest("button, #suggestions")) event.preventDefault();
+});
+$("shell").addEventListener("click", event => {
+  if (event.target.closest("#content, #toast")) query.blur();
+}, true);
+cancel.append(icon("close"));
+cancel.addEventListener("click", () => {
+  if (!query.value) return query.blur();
+  query.value = "";
+  refreshSearch();
 });
 $("searchbar").prepend(icon("search"));
 $("add").append(icon("add"));
 $("searchbar").addEventListener("submit", event => {
   event.preventDefault();
+  const selected = picker.querySelector("[aria-selected=true]");
+  if (selected) return selected.click();
   const value = query.value.trim();
   if (!value) return query.focus();
   attempt(() => add(exactMatch(normalize(value)), value));
@@ -357,7 +443,7 @@ function fitKeyboard() {
   const style = root.style;
   style.setProperty("--inset", offset + "px");
   style.setProperty("--visible", viewport.height + "px");
-  style.setProperty("--viewport-bottom", Math.max(0, viewport.offsetTop) + viewport.height + "px");
+  style.setProperty("--viewport-top", Math.max(0, viewport.offsetTop) + "px");
   root.toggleAttribute("data-keyboard", keyboard);
 }
 window.visualViewport?.addEventListener("resize", fitKeyboard);

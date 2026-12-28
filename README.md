@@ -128,8 +128,9 @@ For optional proxy authentication, explicitly set `GROCIO_AUTH=proxy` and set `G
 ## Shopping
 
 - New households start with an empty list and 459 products across 20 categories, including produce, dairy, bakery, meat and fish, chilled deli, frozen food, pantry staples, spices and sauces, baking, breakfast, snacks, coffee and tea, drinks, household, personal care, health, baby, pets and home and garden. The previous browser-only data is left untouched. There is no automatic migration.
-- Search in any bundled language, regardless of the display language. Tap a suggestion to add one default unit. Press Enter to add an exact match or a free-text item. A free-text item can later be saved to the catalog.
-- On phones, the search field stays close to the open keyboard. Scroll within the suggestions if the list is longer than the available space.
+- Focus the search field for quick picks or type in any bundled language. Suggestions appear in a single row above the field. Swipe sideways or use the desktop arrows to see more. The shopping list scrolls separately, even with the phone keyboard open.
+- Tap a suggestion or select one with the up and down arrow keys and press Enter to add one default unit. With no selection, Enter adds an exact match or a free-text item. You can save free-text items to the catalog later.
+- The added item or updated quantity scrolls into view and the field stays focused for the next item. Press Escape to dismiss suggestions.
 - Tap an item to check it off. Undo is available for six seconds, most recent first. Tap its quantity to edit or remove it. Pieces and packs are whole numbers. Weights and volumes accept up to three decimal places. Different units remain separate.
 - Reorder categories in Settings to match the store. Hidden products and categories are excluded from suggestions. Existing open items remain on the list.
 - English is the default. Choose German or English and a system, light or dark appearance per browser. New and renamed entries keep their names in every language.

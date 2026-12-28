@@ -28,6 +28,8 @@ test("language and appearance persist, catalog follows the store order", async (
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
   await expect(row(page, "Milch")).toBeVisible();
+  await page.getByPlaceholder("Was brauchst du?").fill("Kä");
+  await expect(page.getByRole("option").first()).toHaveText("Käse");
   await page.getByPlaceholder("Was brauchst du?").fill("Hofgemüse");
   await page.locator(".option", { hasText: "Hofgemüse" }).click();
   await expect(row(page, "Hofgemüse")).toBeVisible();

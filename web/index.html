@@ -14,21 +14,27 @@
 </head>
 <body>
   <div id="shell">
-    <header class="top">
-      <div class="brand"><img src="/mark.svg" alt="" width="34" height="34">Grocio</div>
-      <div id="actions"></div>
-    </header>
-    <main id="auth" hidden></main>
-    <main id="list" hidden>
-      <div class="title"><h1 id="heading"></h1><span id="count"></span></div>
-      <button id="review" hidden></button>
-      <div id="groups"></div>
-    </main>
+    <div id="content">
+      <header class="top">
+        <div class="brand"><img src="/mark.svg" alt="" width="34" height="34">Grocio</div>
+        <div id="actions"></div>
+      </header>
+      <main id="auth" hidden></main>
+      <main id="list" hidden>
+        <div class="title"><h1 id="heading"></h1><span id="count"></span></div>
+        <button id="review" hidden></button>
+        <div id="groups"></div>
+      </main>
+    </div>
     <footer id="dock" hidden>
       <div id="toast" role="status"></div>
-      <div id="picker" hidden></div>
+      <div id="suggestions" hidden>
+        <div id="picker" role="listbox"></div>
+      </div>
       <form id="searchbar" role="search">
-        <input id="query" autocomplete="off" maxlength="120" enterkeyhint="done">
+        <input id="query" role="combobox" aria-controls="picker" aria-expanded="false" aria-autocomplete="list"
+          autocomplete="off" maxlength="120" enterkeyhint="enter">
+        <button id="cancel" type="button" tabindex="-1" hidden></button>
         <button id="add" type="submit"></button>
       </form>
     </footer>
