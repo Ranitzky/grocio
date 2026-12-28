@@ -27,63 +27,6 @@ test("empty household, instant suggestions, decimals, free text and undo", async
   await expect(row(page, "Apple")).toBeVisible();
 });
 
-test("the search dock stays near the keyboard and fits short suggestion lists", async ({ page, server }) => {
-  await page.setViewportSize({ width: 430, height: 932 });
-  await setup(page, server);
-  await page.evaluate(() => {
-    const sheet = [...document.styleSheets].find(sheet => sheet.href?.endsWith("/style.css"))!;
-    sheet.insertRule(":root { --dock-safe-bottom: 34px; }", sheet.cssRules.length);
-  });
-  const query = page.locator("#query");
-  await query.fill("Wasc");
-  const free = btn(page, "Add “Wasc”");
-  await expect(free).toBeVisible();
-
-  // Model Safari keeping the layout viewport tall while the keyboard shrinks and pans the visual viewport.
-  await page.evaluate(() => {
-    const viewport = window.visualViewport!;
-    Object.defineProperties(viewport, {
-      height: { configurable: true, value: 327 },
-      offsetTop: { configurable: true, value: 90 },
-    });
-    viewport.dispatchEvent(new Event("resize"));
-  });
-
-  const picker = page.locator("#picker");
-  const searchbar = page.locator("#searchbar");
-  const pickerBox = (await picker.boundingBox())!;
-  const searchBox = (await searchbar.boundingBox())!;
-  const freeBox = (await free.boundingBox())!;
-  expect.soft(417 - searchBox.y - searchBox.height, "gap above the keyboard").toBe(8);
-  expect.soft(freeBox.y + freeBox.height, "free-text row fits inside the picker")
-    .toBeLessThanOrEqual(pickerBox.y + pickerBox.height);
-
-  await query.fill("");
-  const longPickerBox = (await picker.boundingBox())!;
-  expect(longPickerBox.y).toBeGreaterThanOrEqual(90);
-  expect((await searchbar.boundingBox())!.y).toBe(searchBox.y);
-  await expect.poll(() => picker.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
-
-  // Also model browsers that shrink the layout viewport with the keyboard (interactive-widget=resizes-content).
-  await page.evaluate(() => {
-    const viewport = window.visualViewport as unknown as Record<string, unknown>;
-    delete viewport.height;
-    delete viewport.offsetTop;
-  });
-  await page.setViewportSize({ width: 430, height: 517 });
-  await expect.poll(async () => {
-    const box = (await searchbar.boundingBox())!;
-    return Math.round(517 - box.y - box.height);
-  }, { message: "gap above keyboard after layout resize" }).toBe(8);
-
-  await query.press("Escape");
-  await page.setViewportSize({ width: 430, height: 932 });
-  await expect.poll(async () => {
-    const box = (await searchbar.boundingBox())!;
-    return Math.round(932 - box.y - box.height);
-  }).toBe(52);
-});
-
 test("both toast variants fade out smoothly", async ({ page, server }) => {
   const start = new Date("2026-01-01T00:00:00Z");
   await page.clock.install({ time: start });
